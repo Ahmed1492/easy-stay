@@ -1,44 +1,61 @@
+import { useState } from "react";
+import toast from "react-hot-toast";
+
 const NewsLetter = () => {
+  const [email, setEmail] = useState("");
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!/^\S+@\S+\.\S+$/.test(email)) {
+      toast.error("Please enter a valid email address");
+      return;
+    }
+    toast.success("Thanks for subscribing!");
+    setEmail("");
+  };
+
   return (
-    <div className="flex flex-col items-center w-full max-w-7xl lg:w-full rounded-2xl px-4 py-12 md:py-16 mx-2 lg:mx-auto my-30 bg-gray-900 text-white">
-      <div className="flex flex-col justify-center items-center text-center">
-        <h1 className="text-4xl md:text-[40px]">Stay Inspired</h1>
-        <p className="text-sm md:text-base text-gray-500/90 mt-2 max-w-xl">
-          Join our newsletter and be the first to discover new updates,
-          exclusive offers, and inspiration.
+    <section className="bg-[#f6f4ef] text-stone-900 py-20 md:py-24 px-6 md:px-16 lg:px-24 xl:px-48 border-t border-stone-300">
+      <div>
+        <h2 className="heading text-4xl md:text-5xl">
+          Stay <b>inspired</b>
+        </h2>
+        <p className="mt-4 max-w-[560px] text-base leading-relaxed text-stone-600">
+          Join our newsletter and be the first to hear about new stays, exclusive offers and travel ideas.
+        </p>
+
+        <form onSubmit={handleSubmit} className="mt-9 max-w-[640px] flex items-end gap-4 border-b border-stone-900">
+          <label className="flex-1 text-left text-xs tracking-[0.14em] uppercase text-stone-600">
+            Email address
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
+              autoComplete="email"
+              className="block w-full bg-transparent pt-2 pb-3.5 text-lg normal-case tracking-normal text-stone-900 placeholder:text-stone-400 outline-none"
+            />
+          </label>
+          <button
+            type="submit"
+            className="group pb-3.5 inline-flex items-center gap-2 text-[15px] font-semibold text-stone-900"
+          >
+            Subscribe
+            <svg className="w-4 h-4 transition-transform group-hover:translate-x-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
+          </button>
+        </form>
+
+        <p className="mt-4 max-w-[640px] text-[13px] text-stone-600">
+          By subscribing you agree to our{" "}
+          <a href="#" className="underline underline-offset-2 hover:text-stone-900">
+            Privacy Policy
+          </a>
+          . Unsubscribe at any time.
         </p>
       </div>
-      <div className="flex flex-col md:flex-row items-center justify-center gap-4 mt-6">
-        <input
-          type="text"
-          className="bg-white/10 px-4 py-2.5 border border-white/20 rounded outline-none max-w-66 w-full"
-          placeholder="Enter your email"
-        />
-        <button className="flex items-center justify-center gap-2 group bg-black px-4 md:px-7 py-2.5 rounded active:scale-95 transition-all">
-          Subscribe
-          <svg
-            className="w-4 h-4 text-white"
-            aria-hidden="true"
-            xmlns="http://www.w3.org/2000/svg"
-            width="24"
-            height="24"
-            fill="none"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke="currentColor"
-              strokeLinejoin="round"
-              strokeWidth="2"
-              d="M19 12H5m14 0-4 4m4-4-4-4"
-            />
-          </svg>
-        </button>
-      </div>
-      <p className="text-gray-500 mt-6 text-xs text-center">
-        By subscribing, you agree to our Privacy Policy and consent to receive
-        updates.
-      </p>
-    </div>
+    </section>
   );
 };
 

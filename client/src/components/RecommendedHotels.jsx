@@ -58,12 +58,10 @@ const RecommendedHotels = () => {
   return (
     <div className="mt-28 animate-fade-in">
       {/* Section Header */}
-      <div className="flex flex-col items-center justify-center text-center gap-4 mb-12">
-        <div className="inline-block px-4 py-1 bg-gray-100 text-gray-700 rounded-full text-sm font-semibold">
-          Based on Your Searches
-        </div>
-        <h2 className="text-4xl md:text-5xl font-bold font-playfair bg-gradient-to-r from-gray-800 to-gray-600 bg-clip-text text-transparent">
-          Recommended Hotels
+      <div className="flex flex-col items-start text-left gap-3 mb-12">
+          <p className="text-xs sm:text-[13px] tracking-[0.22em] uppercase text-stone-600">Based on your searches</p>
+        <h2 className="heading text-4xl md:text-5xl text-gray-900">
+          Recommended <b>Hotels</b>
         </h2>
         <p className="max-w-2xl text-gray-600 text-lg">
           Handpicked accommodations tailored to your preferences and recent searches

@@ -1,342 +1,401 @@
-import { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  Briefcase,
-  Car,
-  ChefHat,
-  Clock,
-  Compass,
-  Flower2,
-  Heart,
-  LayoutGrid,
-  Star,
-  Ticket,
-  UserRound,
-  Utensils,
-} from "lucide-react";
+import { PageSkeleton } from "../components/SkeletonLoader";
 import offerImg1 from "../assets/exclusiveOfferCardImg1.png";
 import offerImg2 from "../assets/exclusiveOfferCardImg2.png";
 import offerImg3 from "../assets/exclusiveOfferCardImg3.png";
+import roomImg1 from "../assets/roomImg1.png";
+import roomImg2 from "../assets/roomImg2.png";
+import roomImg3 from "../assets/roomImg3.png";
 
-// One soft tint per category keeps the page light while telling cards apart
-const THEMES = {
-  adventure: { icon: Compass, tile: "bg-orange-50 text-orange-600" },
-  wellness: { icon: Flower2, tile: "bg-emerald-50 text-emerald-600" },
-  dining: { icon: Utensils, tile: "bg-amber-50 text-amber-600" },
-  culinary: { icon: ChefHat, tile: "bg-rose-50 text-rose-600" },
-  romance: { icon: Heart, tile: "bg-pink-50 text-pink-600" },
-  business: { icon: Briefcase, tile: "bg-sky-50 text-sky-600" },
+const PAD = "px-6 md:px-16 lg:px-24 xl:px-48";
+
+const Icon = ({ children, className = "w-4 h-4" }) => (
+  <svg
+    className={`${className} shrink-0`}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.6"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    {children}
+  </svg>
+);
+const ClockIcon = (p) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M12 7.5V12l3 2" />
+  </Icon>
+);
+const CalendarIcon = (p) => (
+  <Icon {...p}>
+    <rect x="3.5" y="5" width="17" height="15" rx="2" />
+    <path d="M3.5 10h17M8 3v4M16 3v4" />
+  </Icon>
+);
+const CheckIcon = (p) => (
+  <Icon {...p}>
+    <path d="M5 12l5 5 9-10" />
+  </Icon>
+);
+
+// Thin words with the last word bold, like the page titles
+const SplitTitle = ({ text }) => {
+  const words = text.split(" ");
+  const last = words.pop();
+  return (
+    <>
+      {words.join(" ")} <b>{last}</b>
+    </>
+  );
 };
 
 const categories = [
-  { id: "all", label: "All", icon: LayoutGrid },
-  { id: "adventure", label: "Adventure", icon: Compass },
-  { id: "wellness", label: "Wellness", icon: Flower2 },
-  { id: "dining", label: "Dining", icon: Utensils },
-  { id: "romance", label: "Romance", icon: Heart },
-  { id: "business", label: "Business", icon: Briefcase },
+  { id: "all", label: "All" },
+  { id: "adventure", label: "Adventure" },
+  { id: "wellness", label: "Wellness" },
+  { id: "dining", label: "Dining" },
+  { id: "romance", label: "Romance" },
+  { id: "business", label: "Business" },
 ];
 
 const experiences = [
   {
-    iconKey: "adventure", category: "adventure",
+    category: "adventure", image: offerImg1,
     title: "Adventure Tours",
     description: "Breathtaking landscapes and thrilling adventures with expert guides.",
     features: ["Mountain Trekking", "Desert Safari", "Water Sports", "Wildlife Tours"],
-    price: "From $299", duration: "Half-day to multi-day", rating: 4.9,
+    price: "From $299", duration: "Half-day to Multi-day", rating: 4.9,
   },
   {
-    iconKey: "wellness", category: "wellness",
+    category: "wellness", image: offerImg2,
     title: "Luxury Spa & Wellness",
     description: "Rejuvenate mind and body with world-class spa treatments.",
     features: ["Massage Therapy", "Yoga Sessions", "Meditation", "Thermal Baths"],
     price: "From $149", duration: "2–4 hours", rating: 4.8,
   },
   {
-    iconKey: "dining", category: "dining",
+    category: "dining", image: offerImg3,
     title: "Fine Dining",
-    description: "Exquisite cuisine prepared by renowned chefs in elegant settings.",
+    description: "Exquisite cuisines prepared by renowned chefs in elegant settings.",
     features: ["Michelin Star Chefs", "Wine Tasting", "Private Dining", "Chef's Table"],
     price: "From $199", duration: "2–3 hours", rating: 4.9,
   },
   {
-    iconKey: "business", category: "business",
+    category: "business", image: roomImg1,
     title: "Business Facilities",
     description: "State-of-the-art meeting rooms and business centers.",
     features: ["Conference Rooms", "High-Speed WiFi", "Tech Support", "Catering"],
-    price: "From $99", duration: "Half-day to full-day", rating: 4.7,
+    price: "From $99", duration: "Half-day to Full-day", rating: 4.7,
   },
   {
-    iconKey: "culinary", category: "dining",
+    category: "dining", image: roomImg2,
     title: "Culinary Experiences",
     description: "Cooking classes and food tours to discover local flavors.",
     features: ["Cooking Classes", "Food Tours", "Market Visits", "Recipe Books"],
     price: "From $129", duration: "3–5 hours", rating: 4.8,
   },
   {
-    iconKey: "romance", category: "romance",
+    category: "romance", image: roomImg3,
     title: "Romantic Getaways",
     description: "Unforgettable memories with specially designed romantic packages.",
     features: ["Candlelit Dinners", "Couple Spa", "Sunset Cruises", "Photography"],
-    price: "From $399", duration: "Full-day to weekend", rating: 5.0,
+    price: "From $399", duration: "Full-day to Weekend", rating: 5.0,
   },
 ];
 
-const packages = [
+const highlights = [
   {
     image: offerImg1, title: "Exclusive Beach Resort",
     description: "Private beach access with water sports and sunset dining.",
-    duration: "3 days · 2 nights", price: "From $1,299", rating: 4.9,
+    duration: "3 Days / 2 Nights", price: "From $1,299", rating: 4.9,
   },
   {
     image: offerImg2, title: "Mountain Retreat & Wellness",
     description: "Yoga, meditation, and spa treatments in serene mountains.",
-    duration: "5 days · 4 nights", price: "From $1,599", rating: 4.8,
+    duration: "5 Days / 4 Nights", price: "From $1,599", rating: 4.8,
   },
   {
     image: offerImg3, title: "Cultural Heritage Tour",
     description: "Explore ancient sites with expert guides and local cuisine.",
-    duration: "7 days · 6 nights", price: "From $2,199", rating: 4.9,
+    duration: "7 Days / 6 Nights", price: "From $2,199", rating: 4.9,
   },
-];
-
-const vipPerks = [
-  { title: "Private butler", desc: "Dedicated personal service throughout your stay", icon: UserRound },
-  { title: "Luxury transport", desc: "Airport transfers and a premium vehicle fleet", icon: Car },
-  { title: "Exclusive access", desc: "VIP events, venues and private tours", icon: Ticket },
 ];
 
 const testimonials = [
   { name: "Sarah Johnson", location: "New York, USA", comment: "The adventure tour was absolutely incredible! Every detail was perfectly planned and the guides were exceptional.", experience: "Mountain Trekking" },
   { name: "Michael Chen", location: "Singapore", comment: "The spa experience was divine. I felt completely refreshed after my stay. The therapists were highly skilled.", experience: "Luxury Spa Package" },
   { name: "Emma Williams", location: "London, UK", comment: "The culinary experience exceeded all expectations. Learning from a Michelin-star chef was a dream come true.", experience: "Chef's Cooking Class" },
+  { name: "Carlos Rodriguez", location: "Barcelona, Spain", comment: "Our romantic getaway was absolutely magical. From the candlelit dinner to the sunset cruise, every moment was perfect.", experience: "Romantic Escape" },
 ];
 
-const initials = (name) =>
-  name
-    .split(" ")
-    .map((part) => part[0])
-    .slice(0, 2)
-    .join("");
+const stats = [
+  { number: "500+", label: "Experiences" },
+  { number: "50K+", label: "Happy guests" },
+  { number: "4.9", label: "Average rating" },
+  { number: "100+", label: "Destinations" },
+];
 
-const SectionHeading = ({ title, subtitle, action }) => (
-  <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
-    <div className="max-w-2xl">
-      <h2 className="text-2xl md:text-3xl font-semibold text-gray-900 mb-2">{title}</h2>
-      {subtitle && <p className="text-gray-500">{subtitle}</p>}
+const vipPerks = [
+  { title: "Private Butler", desc: "Dedicated personal service" },
+  { title: "Luxury Transport", desc: "Premium vehicle fleet" },
+  { title: "Exclusive Access", desc: "VIP events & venues" },
+];
+
+const ExperienceTile = ({ exp, large, wide }) => (
+  <article
+    className={`group relative overflow-hidden rounded-2xl min-h-[200px] ${large ? "lg:row-span-2" : ""} ${
+      wide ? "lg:col-span-3" : ""
+    }`}
+  >
+    <img
+      src={exp.image}
+      alt={exp.title}
+      className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+    />
+    <div className="absolute inset-0 bg-linear-to-t from-stone-950/85 via-stone-950/20 to-transparent" />
+    <div className="absolute left-5 right-5 bottom-5 text-white">
+      <p className="text-xs tracking-[0.18em] uppercase text-stone-200">
+        {exp.category} · {exp.duration}
+      </p>
+      <h3 className={`mt-1.5 font-semibold ${large ? "text-2xl" : "text-lg"}`}>{exp.title}</h3>
+      {large && <p className="mt-2 max-w-md text-sm leading-relaxed text-stone-200">{exp.description}</p>}
+      <div className="mt-2 flex items-center justify-between gap-3">
+        <p className="text-sm text-stone-200">{exp.price}</p>
+        <ul className="hidden sm:flex gap-3 text-xs text-stone-300 opacity-0 group-hover:opacity-100 transition-opacity">
+          {exp.features.slice(0, large ? 3 : 2).map((f) => (
+            <li key={f}>{f}</li>
+          ))}
+        </ul>
+      </div>
     </div>
-    {action}
-  </div>
+  </article>
 );
 
 const Experience = () => {
   const [activeTab, setActiveTab] = useState("all");
+  const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 
-  const filtered =
-    activeTab === "all" ? experiences : experiences.filter((e) => e.category === activeTab);
+  useEffect(() => {
+    const t = setTimeout(() => setLoading(false), 800);
+    return () => clearTimeout(t);
+  }, []);
 
-  const goToHotels = () => {
-    navigate("/rooms");
-    window.scrollTo(0, 0);
-  };
+  const filtered = activeTab === "all" ? experiences : experiences.filter((e) => e.category === activeTab);
+  const scrollToGrid = () =>
+    document.getElementById("experiences-grid")?.scrollIntoView({ behavior: "smooth" });
+
+  if (loading) return <PageSkeleton />;
 
   return (
-    <div className="min-h-screen bg-white">
-      <div className="max-w-6xl mx-auto px-6 md:px-10 pt-28 md:pt-32 pb-24">
-        {/* ── Hero ── */}
-        <section className="mb-12">
-          <p className="text-sm font-semibold text-gray-500 mb-4">Experiences</p>
-          <h1 className="text-4xl md:text-5xl font-semibold text-gray-900 leading-[1.1] mb-4 max-w-3xl">
-            Make your stay more than a place to sleep.
-          </h1>
-          <p className="text-lg text-gray-500 max-w-2xl">
-            Hand-picked activities, dining and wellness — added to your trip by the hotels you love.
+    <div className="min-h-screen bg-[#f6f4ef] text-stone-900">
+      {/* ── Photo hero ── */}
+      <section className="relative h-[400px] md:h-[460px]">
+        <img src={offerImg1} alt="" className="absolute inset-0 w-full h-full object-cover" />
+        <div className="absolute inset-0 bg-linear-to-t from-stone-950/85 via-stone-950/30 to-stone-950/20" />
+        <div className={`absolute inset-x-0 bottom-0 pb-10 md:pb-12 ${PAD} text-white`}>
+          <p className="text-xs sm:text-[13px] tracking-[0.22em] uppercase text-stone-200">
+            Curated by QuickStay
           </p>
-        </section>
-
-        {/* ── Categories ── */}
-        <div className="flex gap-8 overflow-x-auto border-b border-gray-200 mb-10 [scrollbar-width:none]" role="tablist">
-          {categories.map(({ id, label, icon: Icon }) => (
+          <h1 className="mt-3 heading text-4xl md:text-5xl">
+            Unforgettable <b>experiences</b>
+          </h1>
+          <p className="mt-4 max-w-xl text-[15px] md:text-base leading-relaxed text-stone-200">
+            Discover unique moments and create lasting memories with experiences designed to inspire and delight.
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
             <button
-              key={id}
-              role="tab"
-              aria-selected={activeTab === id}
-              onClick={() => setActiveTab(id)}
-              className={`relative flex flex-col items-center gap-2 pb-3 shrink-0 text-xs font-semibold transition-colors cursor-pointer ${
-                activeTab === id ? "text-gray-900" : "text-gray-500 hover:text-gray-900"
-              }`}
+              onClick={scrollToGrid}
+              className="px-6 py-3 rounded-full bg-white text-stone-900 text-sm font-medium hover:bg-stone-200 transition-colors"
             >
-              <Icon className="w-6 h-6" strokeWidth={1.5} />
-              {label}
-              <span
-                className={`absolute left-0 right-0 -bottom-px h-0.5 rounded-full bg-gray-900 transition-transform ${
-                  activeTab === id ? "scale-x-100" : "scale-x-0"
-                }`}
-              />
+              Explore experiences
             </button>
+            <button
+              onClick={() => navigate("/search")}
+              className="px-6 py-3 rounded-full border border-white/40 text-white text-sm font-medium hover:bg-white/10 transition-colors"
+            >
+              Browse hotels
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Stats bar ── */}
+      <section className={`bg-stone-900 text-stone-50 ${PAD}`}>
+        <div className="grid grid-cols-2 md:grid-cols-4">
+          {stats.map((s, i) => (
+            <div
+              key={s.label}
+              className={`py-5 md:py-6 ${i % 2 ? "pl-6 md:pl-7 border-l border-stone-700" : ""} ${
+                i === 2 ? "md:pl-7 md:border-l md:border-stone-700" : ""
+              } ${i > 1 ? "border-t md:border-t-0 border-stone-700" : ""}`}
+            >
+              <p className="heading text-3xl md:text-4xl">{s.number}</p>
+              <p className="mt-2 text-sm text-stone-400">{s.label}</p>
+            </div>
           ))}
         </div>
+      </section>
 
-        {/* ── Experience cards ── */}
-        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-24">
-          {filtered.map((exp) => {
-            const theme = THEMES[exp.iconKey];
-            const Icon = theme.icon;
-            return (
-              <article
-                key={exp.title}
-                className="group flex flex-col rounded-2xl border border-gray-200 p-6 hover:shadow-[0_6px_24px_rgba(0,0,0,0.08)] transition-shadow"
+      {/* ── Categories + collage ── */}
+      <section id="experiences-grid" className={`${PAD} pt-16 md:pt-20 scroll-mt-20`}>
+        <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
+          <h2 className="heading text-3xl md:text-4xl">
+            Explore by <b>category</b>
+          </h2>
+          <div className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
+            {categories.map((cat) => (
+              <button
+                key={cat.id}
+                onClick={() => setActiveTab(cat.id)}
+                aria-pressed={activeTab === cat.id}
+                className={`px-4 py-2 rounded-full text-sm border whitespace-nowrap transition-colors ${
+                  activeTab === cat.id
+                    ? "bg-stone-900 border-stone-900 text-white"
+                    : "border-stone-300 text-stone-700 hover:border-stone-900"
+                }`}
               >
-                <div className="flex items-start justify-between mb-5">
-                  <span className={`flex items-center justify-center w-12 h-12 rounded-xl ${theme.tile}`}>
-                    <Icon className="w-6 h-6" strokeWidth={1.75} />
-                  </span>
-                  <span className="flex items-center gap-1 text-sm font-medium text-gray-900">
-                    <Star className="w-4 h-4 fill-gray-900" />
-                    {exp.rating.toFixed(1)}
-                  </span>
-                </div>
+                {cat.label}
+              </button>
+            ))}
+          </div>
+        </div>
 
-                <h3 className="text-lg font-semibold text-gray-900 mb-1">{exp.title}</h3>
-                <p className="text-sm text-gray-500 leading-relaxed mb-4">{exp.description}</p>
+        <div
+          key={activeTab}
+          className={`mt-7 grid gap-4 animate-fade-in grid-cols-1 sm:grid-cols-2 ${
+            filtered.length > 2 ? "lg:grid-cols-[1.4fr_1fr_1fr] lg:auto-rows-[200px]" : "lg:auto-rows-[260px]"
+          }`}
+        >
+          {filtered.map((exp, i) => (
+            <ExperienceTile
+              key={exp.title}
+              exp={exp}
+              large={i === 0 && filtered.length > 2}
+              wide={filtered.length === 6 && i === 5}
+            />
+          ))}
+        </div>
+      </section>
 
-                <ul className="flex flex-wrap gap-2 mb-5">
-                  {exp.features.slice(0, 3).map((f) => (
-                    <li key={f} className="px-2.5 py-1 rounded-full border border-gray-200 text-xs text-gray-600">
-                      {f}
-                    </li>
-                  ))}
-                </ul>
+      {/* ── Signature packages ── */}
+      <section className={`${PAD} pt-16 md:pt-20`}>
+        <p className="text-xs sm:text-[13px] tracking-[0.22em] uppercase text-stone-600">Featured packages</p>
+        <h2 className="mt-3 heading text-3xl md:text-4xl">
+          Signature <b>experiences</b>
+        </h2>
 
-                <div className="flex-1" />
-
-                <div className="flex items-end justify-between gap-3 pt-4 border-t border-gray-100">
-                  <div>
-                    <p className="font-semibold text-gray-900">{exp.price}</p>
-                    <p className="flex items-center gap-1 text-xs text-gray-500">
-                      <Clock className="w-3.5 h-3.5" />
-                      {exp.duration}
-                    </p>
-                  </div>
+        <div className="mt-6 space-y-10 md:space-y-12">
+          {highlights.map((h, i) => (
+            <div key={h.title} className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-14 items-center">
+              <img
+                src={h.image}
+                alt={h.title}
+                className={`w-full h-56 md:h-[260px] object-cover rounded-2xl ${i % 2 ? "lg:order-2" : ""}`}
+              />
+              <div>
+                <p className="flex items-center gap-1.5 text-sm text-stone-600">
+                  <CalendarIcon className="w-[15px] h-[15px]" />
+                  {h.duration}
+                </p>
+                <h3 className="mt-2 heading text-3xl">
+                  <SplitTitle text={h.title} />
+                </h3>
+                <p className="mt-4 max-w-md text-base leading-relaxed text-stone-600">{h.description}</p>
+                <div className="mt-7 flex flex-wrap items-center gap-6">
+                  <p className="text-xl font-semibold">{h.price}</p>
                   <button
-                    onClick={goToHotels}
-                    className="px-4 py-2 rounded-lg border border-gray-900 text-sm font-semibold text-gray-900 hover:bg-gray-50 transition-colors cursor-pointer"
+                    className="px-6 py-3 rounded-full bg-stone-900 text-white text-sm font-medium hover:bg-stone-700 transition-colors"
                   >
-                    Book
+                    Book this package
                   </button>
                 </div>
-              </article>
-            );
-          })}
-        </section>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
 
-        {/* ── Signature packages ── */}
-        <section className="mb-24">
-          <SectionHeading
-            title="Signature packages"
-            subtitle="Multi-day getaways that bundle the best experiences together."
-          />
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {packages.map((p) => (
-              <button key={p.title} onClick={goToHotels} className="group text-left cursor-pointer">
-                <div className="aspect-[4/3] rounded-2xl overflow-hidden bg-gray-100 mb-4">
-                  <img
-                    src={p.image}
-                    alt=""
-                    loading="lazy"
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  />
-                </div>
-                <div className="flex items-start justify-between gap-3">
-                  <h3 className="font-semibold text-gray-900">{p.title}</h3>
-                  <span className="flex items-center gap-1 text-sm text-gray-900 shrink-0">
-                    <Star className="w-3.5 h-3.5 fill-gray-900" />
-                    {p.rating.toFixed(1)}
-                  </span>
-                </div>
-                <p className="text-sm text-gray-500 mt-0.5">{p.description}</p>
-                <p className="text-sm text-gray-500">{p.duration}</p>
-                <p className="mt-1.5 text-sm">
-                  <span className="font-semibold text-gray-900">{p.price}</span>{" "}
-                  <span className="text-gray-500">per person</span>
+      {/* ── VIP ── */}
+      <section className={`${PAD} pt-16 md:pt-20`}>
+        <div className="bg-stone-900 text-stone-50 rounded-3xl p-8 md:p-12 grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
+          <div>
+            <p className="text-xs sm:text-[13px] tracking-[0.22em] uppercase text-stone-400">Premium package</p>
+            <h2 className="mt-3 heading text-3xl md:text-4xl">
+              Exclusive VIP <b>experience</b>
+            </h2>
+            <p className="mt-4 max-w-md text-sm md:text-base leading-relaxed text-stone-300">
+              Private tours, a personal concierge, luxury transport and access to exclusive venues and events.
+            </p>
+            <button
+              className="mt-7 px-6 py-3 rounded-full bg-white text-stone-900 text-sm font-medium hover:bg-stone-200 transition-colors"
+            >
+              Enquire now
+            </button>
+          </div>
+          <ul className="border-t border-stone-700">
+            {vipPerks.map((p) => (
+              <li key={p.title} className="flex items-center gap-4 py-4 border-b border-stone-700">
+                <CheckIcon className="w-4 h-4 text-stone-400" />
+                <span className="font-medium">{p.title}</span>
+                <span className="ml-auto text-sm text-stone-400">{p.desc}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {/* ── Testimonials ── */}
+      <section className={`${PAD} pt-16 md:pt-20`}>
+        <h2 className="heading text-3xl md:text-4xl">
+          What our guests <b>say</b>
+        </h2>
+        <div className="mt-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-10">
+          {testimonials.map((t) => (
+            <figure key={t.name} className="pt-6 border-t border-stone-300">
+              <blockquote className="text-[15px] leading-relaxed text-stone-700">“{t.comment}”</blockquote>
+              <figcaption className="mt-5">
+                <p className="font-semibold text-sm">{t.name}</p>
+                <p className="text-sm text-stone-500">
+                  {t.location} · {t.experience}
                 </p>
-              </button>
-            ))}
-          </div>
-        </section>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      </section>
 
-        {/* ── VIP ── */}
-        <section className="rounded-3xl bg-gray-50 border border-gray-100 p-8 md:p-12 mb-24">
-          <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.2fr] gap-10 items-center">
-            <div>
-              <p className="text-sm font-semibold text-gray-500 mb-3">Premium package</p>
-              <h2 className="text-2xl md:text-3xl font-semibold text-gray-900 mb-3">The VIP experience</h2>
-              <p className="text-gray-500 leading-relaxed mb-6">
-                Private tours, a personal concierge, luxury transportation and access to exclusive
-                venues and events — all arranged for you.
-              </p>
-              <button
-                onClick={goToHotels}
-                className="px-6 py-3 rounded-lg bg-gray-900 hover:bg-black text-white text-sm font-semibold transition-colors cursor-pointer"
-              >
-                Find a VIP stay
-              </button>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              {vipPerks.map(({ title, desc, icon: Icon }) => (
-                <div key={title} className="rounded-2xl bg-white border border-gray-200 p-5">
-                  <Icon className="w-7 h-7 text-gray-900 mb-4" strokeWidth={1.5} />
-                  <p className="font-semibold text-gray-900 mb-1">{title}</p>
-                  <p className="text-sm text-gray-500">{desc}</p>
-                </div>
-              ))}
-            </div>
+      {/* ── CTA ── */}
+      <section className={`${PAD} py-16 md:py-20`}>
+        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 pt-12 border-t border-stone-300">
+          <div>
+            <h2 className="heading text-3xl md:text-4xl">
+              Start your journey <b>today</b>
+            </h2>
+            <p className="mt-3 text-stone-600">
+              Book your experience and let us create unforgettable moments for you and your loved ones.
+            </p>
           </div>
-        </section>
-
-        {/* ── Testimonials ── */}
-        <section className="mb-24">
-          <SectionHeading title="What guests say" subtitle="Stories from travelers who tried our experiences." />
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
-            {testimonials.map((t) => (
-              <figure key={t.name} className="flex flex-col">
-                <div className="flex gap-0.5 mb-3" aria-label="5 out of 5 stars">
-                  {Array.from({ length: 5 }, (_, j) => (
-                    <Star key={j} className="w-4 h-4 fill-gray-900 text-gray-900" />
-                  ))}
-                </div>
-                <blockquote className="flex-1 text-gray-700 leading-relaxed mb-5">“{t.comment}”</blockquote>
-                <figcaption className="flex items-center gap-3">
-                  <span className="flex items-center justify-center w-11 h-11 rounded-full bg-gray-100 text-gray-700 text-sm font-semibold">
-                    {initials(t.name)}
-                  </span>
-                  <div>
-                    <p className="font-semibold text-gray-900 text-sm">{t.name}</p>
-                    <p className="text-sm text-gray-500">
-                      {t.location} · {t.experience}
-                    </p>
-                  </div>
-                </figcaption>
-              </figure>
-            ))}
+          <div className="flex flex-wrap gap-3">
+            <button
+              onClick={() => navigate("/search")}
+              className="px-6 py-3 rounded-full bg-stone-900 text-white text-sm font-medium hover:bg-stone-700 transition-colors"
+            >
+              Browse hotels
+            </button>
+            <button
+              onClick={scrollToGrid}
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-full border border-stone-900 text-sm font-medium hover:bg-stone-900 hover:text-white transition-colors"
+            >
+              <ClockIcon className="w-4 h-4" />
+              View experiences
+            </button>
           </div>
-        </section>
-
-        {/* ── CTA ── */}
-        <section className="rounded-3xl border border-gray-200 px-8 py-12 md:p-14 flex flex-col md:flex-row md:items-center justify-between gap-8">
-          <div className="max-w-xl">
-            <h2 className="text-2xl md:text-3xl font-semibold text-gray-900 mb-2">Start planning your trip</h2>
-            <p className="text-gray-500">Book a hotel first, then add the experiences that make it yours.</p>
-          </div>
-          <button
-            onClick={goToHotels}
-            className="shrink-0 px-6 py-3 rounded-lg bg-gray-900 hover:bg-black text-white text-sm font-semibold transition-colors cursor-pointer"
-          >
-            Browse hotels
-          </button>
-        </section>
-      </div>
+        </div>
+      </section>
     </div>
   );
 };

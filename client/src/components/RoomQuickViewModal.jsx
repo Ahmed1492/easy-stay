@@ -1,304 +1,151 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import {
-  ArrowRight,
-  BedDouble,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  Heart,
-  Maximize2,
-  MapPin,
-  Phone,
-  Star,
-  Users,
-  X,
-} from "lucide-react";
-import { facilityIcons } from "../assets/assets";
-import { useAppContext } from "../context/AppContext";
 import { optimizeImage } from "../utils/image";
 
-// Shared with the cards so hovering a card preloads exactly what the modal shows
+// Size used by the quick view, so cards can preload the same URLs
 export const quickViewImage = (url) => optimizeImage(url, 1200);
-const thumbImage = (url) => optimizeImage(url, 200);
 
-const ModalContent = ({ room, onClose }) => {
-  const { currency } = useAppContext();
+const RoomQuickViewModal = ({ room, isOpen, onClose }) => {
   const [imgIndex, setImgIndex] = useState(0);
-  const [loaded, setLoaded] = useState({});
-  const [isFavorite, setIsFavorite] = useState(false);
-  const touchStartX = useRef(null);
-  const images = room.images;
-  const imageCount = images.length;
 
-  const prev = () => setImgIndex((i) => (i === 0 ? imageCount - 1 : i - 1));
-  const next = () => setImgIndex((i) => (i === imageCount - 1 ? 0 : i + 1));
-
-  // Keyboard: Esc closes, arrows switch images; page scroll is locked while open
   useEffect(() => {
+    if (!isOpen) return;
     const onKey = (e) => {
       if (e.key === "Escape") onClose();
-      if (e.key === "ArrowLeft") setImgIndex((i) => (i === 0 ? imageCount - 1 : i - 1));
-      if (e.key === "ArrowRight") setImgIndex((i) => (i === imageCount - 1 ? 0 : i + 1));
     };
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = "";
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [onClose, imageCount]);
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [isOpen, onClose]);
 
-  // Swipe between images on touch screens
-  const onTouchStart = (e) => {
-    touchStartX.current = e.touches[0].clientX;
-  };
-  const onTouchEnd = (e) => {
-    if (touchStartX.current === null) return;
-    const delta = e.changedTouches[0].clientX - touchStartX.current;
-    if (Math.abs(delta) > 40) (delta > 0 ? prev : next)();
-    touchStartX.current = null;
-  };
+  // Start from the first photo whenever a different room is opened
+  const [shownRoomId, setShownRoomId] = useState(room?._id);
+  if (room?._id !== shownRoomId) {
+    setShownRoomId(room?._id);
+    setImgIndex(0);
+  }
 
-  const specs = [
-    { icon: BedDouble, label: room.roomType },
-    { icon: Users, label: "4 Guests" },
-    { icon: Maximize2, label: "45 m²" },
-  ];
+  if (!isOpen || !room) return null;
+
+  const images = room.images?.length ? room.images : [];
+  const count = images.length;
+  const current = count ? imgIndex % count : 0;
+
+  const prev = () => setImgIndex((i) => (i - 1 + count) % count);
+  const next = () => setImgIndex((i) => (i + 1) % count);
+
+  const location = [room?.hotel?.city, room?.hotel?.address].filter(Boolean).join(" · ");
+  const details = [room.roomType, "2 beds", "4 guests", "45 m²", ...(room.amenities || [])].filter(Boolean);
+
+  const roundBtn =
+    "w-10 h-10 rounded-full bg-white/90 hover:bg-white text-gray-900 flex items-center justify-center shadow-sm transition-colors cursor-pointer";
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center sm:p-4 bg-black/60 backdrop-blur-sm animate-[fade-in_150ms_ease-out]"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 animate-modal-overlay"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label={room?.hotel?.name}
-        className="relative bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl w-full max-w-5xl max-h-[92vh] overflow-hidden flex flex-col animate-[quickview-in_200ms_cubic-bezier(0.16,1,0.3,1)]"
         onClick={(e) => e.stopPropagation()}
+        className="relative w-full max-w-5xl h-[min(600px,88vh)] rounded-3xl overflow-hidden bg-gray-900 shadow-2xl animate-modal-pop"
       >
-        <div className="flex flex-col lg:flex-row flex-1 overflow-y-auto lg:overflow-hidden">
-          {/* LEFT — image gallery */}
-          <div
-            className="relative lg:w-[55%] shrink-0 bg-gray-200 h-72 sm:h-96 lg:h-auto lg:min-h-[34rem] select-none"
-            onTouchStart={onTouchStart}
-            onTouchEnd={onTouchEnd}
-          >
-            {/* All images are stacked and cross-faded, so switching is instant once loaded */}
-            {images.map((src, i) => (
-              <img
-                key={src}
-                src={quickViewImage(src)}
-                alt={i === imgIndex ? room?.hotel?.name : ""}
-                onLoad={() => setLoaded((prev) => ({ ...prev, [i]: true }))}
-                fetchPriority={i === 0 ? "high" : "low"}
-                className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${
-                  i === imgIndex && loaded[i] ? "opacity-100" : "opacity-0"
-                }`}
-                draggable={false}
-              />
-            ))}
-            {!loaded[imgIndex] && <div className="absolute inset-0 bg-gray-200 animate-pulse" />}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/25 pointer-events-none" />
+        {/* Photo */}
+        {count > 0 && (
+          <img
+            key={current}
+            src={quickViewImage(images[current])}
+            alt={room?.hotel?.name}
+            className="absolute inset-0 w-full h-full object-cover"
+          />
+        )}
 
-            {/* Top bar */}
-            <div className="absolute top-4 left-4 right-4 flex items-center justify-between gap-2">
-              <span
-                className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full shadow-lg ${
-                  room.isAvailable === false
-                    ? "bg-red-500 text-white"
-                    : "bg-emerald-500 text-white"
-                }`}
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-white" />
-                {room.isAvailable === false ? "Unavailable" : "Available"}
+        {/* Bottom fade so the text stays readable */}
+        <div className="absolute inset-x-0 bottom-0 h-[70%] bg-linear-to-t from-black/90 via-black/50 to-transparent pointer-events-none" />
+
+        {/* Top bar */}
+        <div className="absolute top-5 inset-x-5 flex items-center justify-between">
+          {count > 1 ? (
+            <span className="px-3 py-1.5 rounded-full bg-white/90 text-gray-900 text-xs font-semibold">
+              {current + 1} / {count}
+            </span>
+          ) : (
+            <span />
+          )}
+          <button onClick={onClose} aria-label="Close" className={roundBtn}>
+            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        {/* Arrows */}
+        {count > 1 && (
+          <>
+            <button onClick={prev} aria-label="Previous photo" className={`${roundBtn} w-11 h-11 absolute left-5 top-[38%] -translate-y-1/2`}>
+              <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="m15 18-6-6 6-6" />
+              </svg>
+            </button>
+            <button onClick={next} aria-label="Next photo" className={`${roundBtn} w-11 h-11 absolute right-5 top-[38%] -translate-y-1/2`}>
+              <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="m9 18 6-6-6-6" />
+              </svg>
+            </button>
+          </>
+        )}
+
+        {/* Details */}
+        <div className="absolute inset-x-6 bottom-6 sm:inset-x-9 sm:bottom-8 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-5 sm:gap-8 text-white">
+          <div className="min-w-0">
+            <p className="flex flex-wrap items-center gap-x-2 text-[11px] sm:text-xs uppercase tracking-[0.14em] text-gray-300">
+              {location && <span className="truncate max-w-full">{location}</span>}
+              {location && <span aria-hidden="true">·</span>}
+              <span className="inline-flex items-center gap-1">
+                <svg className="w-3 h-3" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8L12 2.5z" />
+                </svg>
+                4.5
               </span>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setIsFavorite((prev) => !prev)}
-                  aria-label={isFavorite ? "Remove from favorites" : "Add to favorites"}
-                  aria-pressed={isFavorite}
-                  className="w-9 h-9 bg-white/90 rounded-full shadow-lg flex items-center justify-center hover:scale-110 transition-transform cursor-pointer"
-                >
-                  <Heart
-                    className={`w-4 h-4 ${isFavorite ? "fill-red-500 text-red-500" : "text-gray-700"}`}
-                  />
-                </button>
-                <button
-                  onClick={onClose}
-                  aria-label="Close"
-                  className="w-9 h-9 bg-white/90 rounded-full shadow-lg flex items-center justify-center hover:scale-110 transition-transform cursor-pointer"
-                >
-                  <X className="w-4 h-4 text-gray-700" />
-                </button>
-              </div>
-            </div>
-
-            {imageCount > 1 && (
-              <>
-                <button
-                  onClick={prev}
-                  aria-label="Previous image"
-                  className="hidden sm:flex absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/20 hover:bg-white/40 backdrop-blur-sm rounded-full items-center justify-center transition-colors cursor-pointer"
-                >
-                  <ChevronLeft className="w-5 h-5 text-white" />
-                </button>
-                <button
-                  onClick={next}
-                  aria-label="Next image"
-                  className="hidden sm:flex absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/20 hover:bg-white/40 backdrop-blur-sm rounded-full items-center justify-center transition-colors cursor-pointer"
-                >
-                  <ChevronRight className="w-5 h-5 text-white" />
-                </button>
-
-                {/* Thumbnails (desktop) / dots (mobile) */}
-                <div className="absolute bottom-4 inset-x-4 flex items-center justify-between gap-3">
-                  <div className="hidden sm:flex gap-2 overflow-x-auto">
-                    {images.map((img, i) => (
-                      <button
-                        key={img}
-                        onClick={() => setImgIndex(i)}
-                        aria-label={`Show image ${i + 1}`}
-                        className={`w-14 h-10 rounded-lg overflow-hidden border-2 transition-all shrink-0 cursor-pointer ${
-                          i === imgIndex
-                            ? "border-white"
-                            : "border-transparent opacity-60 hover:opacity-100"
-                        }`}
-                      >
-                        <img src={thumbImage(img)} alt="" className="w-full h-full object-cover" />
-                      </button>
-                    ))}
-                  </div>
-                  <div className="flex sm:hidden gap-1.5">
-                    {images.map((img, i) => (
-                      <span
-                        key={img}
-                        className={`h-1.5 rounded-full transition-all ${
-                          i === imgIndex ? "w-5 bg-white" : "w-1.5 bg-white/50"
-                        }`}
-                      />
-                    ))}
-                  </div>
-                  <span className="shrink-0 bg-black/40 backdrop-blur-sm text-white text-xs font-medium px-2.5 py-1 rounded-full">
-                    {imgIndex + 1} / {imageCount}
-                  </span>
-                </div>
-              </>
-            )}
+              <span aria-hidden="true">·</span>
+              <span>200+ reviews</span>
+            </p>
+            <h2 className="mt-2 font-playfair text-3xl sm:text-5xl font-medium leading-[1.05]">
+              {room?.hotel?.name}
+            </h2>
+            <ul className="mt-4 flex flex-wrap items-center gap-y-1 text-sm text-gray-200">
+              {details.map((item, i) => (
+                <li key={item} className="flex items-center">
+                  {i > 0 && <span className="mx-3 text-gray-500" aria-hidden="true">|</span>}
+                  {item}
+                </li>
+              ))}
+            </ul>
           </div>
 
-          {/* RIGHT — details */}
-          <div className="flex-1 lg:overflow-y-auto">
-            <div className="p-6 md:p-8 flex flex-col h-full">
-              <div className="mb-6">
-                <p className="flex items-center gap-1.5 text-gray-500 text-xs font-medium mb-2">
-                  <MapPin className="w-3.5 h-3.5 shrink-0" />
-                  <span className="truncate">
-                    {room?.hotel?.city}
-                    {room?.hotel?.address ? ` · ${room.hotel.address}` : ""}
-                  </span>
-                </p>
-                <h2 className="text-2xl md:text-3xl font-bold text-gray-900 font-playfair leading-tight mb-3">
-                  {room?.hotel?.name}
-                </h2>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                  <span className="flex items-center gap-1 bg-amber-50 text-amber-700 border border-amber-100 text-xs font-bold px-2 py-1 rounded-lg">
-                    <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                    4.5
-                  </span>
-                  <span className="text-xs text-gray-500">200+ reviews</span>
-                  {room?.hotel?.contact && (
-                    <a
-                      href={`tel:${room.hotel.contact}`}
-                      className="flex items-center gap-1 text-xs text-gray-500 hover:text-gray-900 transition-colors"
-                    >
-                      <Phone className="w-3.5 h-3.5" />
-                      {room.hotel.contact}
-                    </a>
-                  )}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-2 mb-6">
-                {specs.map(({ icon: Icon, label }) => (
-                  <div
-                    key={label}
-                    className="flex flex-col items-center gap-2 py-3 px-2 rounded-2xl bg-gray-50 border border-gray-100 text-center"
-                  >
-                    <span className="flex items-center justify-center w-8 h-8 rounded-full bg-white shadow-sm">
-                      <Icon className="w-4 h-4 text-gray-700" />
-                    </span>
-                    <span className="text-xs font-semibold text-gray-700 leading-tight">{label}</span>
-                  </div>
-                ))}
-              </div>
-
-              {room.amenities.length > 0 && (
-                <div className="mb-6">
-                  <p className="text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-3">
-                    What this room offers
-                  </p>
-                  <div className="grid grid-cols-2 gap-2">
-                    {room.amenities.map((item) => (
-                      <div
-                        key={item}
-                        className="flex items-center gap-2.5 bg-white rounded-xl px-3 py-2.5 border border-gray-100"
-                      >
-                        <span className="flex items-center justify-center w-7 h-7 rounded-lg bg-gray-50 shrink-0">
-                          {facilityIcons[item] ? (
-                            <img className="w-4 h-4" src={facilityIcons[item]} alt="" />
-                          ) : (
-                            <Check className="w-4 h-4 text-gray-500" />
-                          )}
-                        </span>
-                        <span className="text-xs text-gray-700 font-medium truncate">{item}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              <div className="flex-1" />
-
-              {/* Price + CTA */}
-              <div className="sticky bottom-0 -mx-6 md:-mx-8 -mb-6 md:-mb-8 px-6 md:px-8 py-5 bg-white border-t border-gray-100">
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                  <div>
-                    <p className="text-[10px] text-gray-400 uppercase tracking-widest mb-1">
-                      Starting from
-                    </p>
-                    <p className="text-3xl font-bold text-gray-900 leading-none">
-                      {currency}
-                      {room.pricePerNight}
-                      <span className="text-sm text-gray-400 font-normal ml-1">/night</span>
-                    </p>
-                  </div>
-                  <Link
-                    to={`/room/${room._id}`}
-                    onClick={() => {
-                      onClose();
-                      window.scrollTo(0, 0);
-                    }}
-                    className="group flex-1 sm:flex-none justify-center px-6 py-3 bg-gray-900 hover:bg-black text-white rounded-xl text-sm font-semibold transition-colors flex items-center gap-2"
-                  >
-                    View & Book
-                    <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
-                  </Link>
-                </div>
-              </div>
-            </div>
+          <div className="flex sm:flex-col items-center sm:items-end justify-between gap-3 shrink-0">
+            <p className="text-sm text-gray-300">
+              <span className="text-3xl font-bold text-white">${room.pricePerNight}</span> / night
+            </p>
+            <Link
+              to={`/room/${room._id}`}
+              onClick={() => {
+                onClose();
+                window.scrollTo(0, 0);
+              }}
+              className="group inline-flex items-center gap-2 h-12 px-6 rounded-full bg-white text-gray-900 text-[15px] font-semibold hover:bg-gray-100 transition-colors"
+            >
+              Book now
+              <svg className="w-4 h-4 transition-transform group-hover:translate-x-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            </Link>
           </div>
         </div>
       </div>
     </div>
   );
-};
-
-const RoomQuickViewModal = ({ room, isOpen, onClose }) => {
-  if (!isOpen || !room) return null;
-  // Keyed by room so the gallery starts at the first image for each room
-  return <ModalContent key={room._id} room={room} onClose={onClose} />;
 };
 
 export default RoomQuickViewModal;

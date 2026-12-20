@@ -1,61 +1,11 @@
 import axios from "axios";
 import { useState } from "react";
 import toast from "react-hot-toast";
-import {
-  Building2,
-  CircleCheck,
-  CreditCard,
-  Loader2,
-  Minus,
-  Plus,
-  ShieldCheck,
-  Star,
-} from "lucide-react";
 import { useAppContext } from "../context/AppContext";
 
-const formatDate = (value) =>
-  new Date(`${value}T00:00:00`).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-
-// Native date inputs show "mm/dd/yyyy"; display a friendly date instead and
-// keep the real input invisible on top so the picker still opens on click.
-const DateField = ({ label, value, min, disabled, onChange }) => (
-  <div className={`relative px-4 py-3 ${disabled ? "bg-gray-50" : "hover:bg-gray-50"} transition-colors`}>
-    <span className="block text-[10px] font-bold text-gray-900 uppercase tracking-wide">{label}</span>
-    <span className={`block text-sm truncate ${value ? "text-gray-900" : "text-gray-400"}`}>
-      {value ? formatDate(value) : disabled ? "Add check-in first" : "Add date"}
-    </span>
-    <input
-      type="date"
-      value={value}
-      min={min}
-      disabled={disabled}
-      aria-label={label}
-      onChange={(e) => onChange(e.target.value)}
-      onClick={(e) => {
-        try {
-          e.currentTarget.showPicker?.();
-        } catch {
-          // picker already open or not supported; native behaviour still works
-        }
-      }}
-      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-not-allowed"
-    />
-  </div>
-);
-
-const PAYMENT_OPTIONS = [
-  { id: "stripe", label: "Pay now", sub: "Secure card payment via Stripe", icon: CreditCard },
-  { id: "hotel", label: "Pay at the hotel", sub: "Reserve now, pay when you arrive", icon: Building2 },
-];
-
 const RoomCheckAvailabiltiy = ({ bookingData, setBookingData, isAvailable, setIsAvailabe, id, pricePerNight }) => {
-  const { backEndUrl, getToken, navigate, user, currency } = useAppContext();
+  const { backEndUrl, getToken, navigate, user } = useAppContext();
   const [loading, setLoading] = useState(false);
-  const [paymentChoice, setPaymentChoice] = useState("stripe");
 
   const nights =
     bookingData.checkInDate && bookingData.checkOutDate
@@ -135,7 +85,7 @@ const RoomCheckAvailabiltiy = ({ bookingData, setBookingData, isAvailable, setIs
     try {
       setLoading(true);
 
-      // Step 1: create the booking (pending and unpaid until Stripe confirms payment)
+      // Step 1: create the booking (status: pending, isPaid: true signals Stripe path)
       const bookingRes = await axios.post(
         `${backEndUrl}/api/booking/create`,
         {
@@ -144,7 +94,7 @@ const RoomCheckAvailabiltiy = ({ bookingData, setBookingData, isAvailable, setIs
           room: id,
           guests: bookingData.guests,
           paymentMethod: "Stripe",
-          isPaid: false,
+          isPaid: true, // tells controller to keep status "pending" until webhook confirms
         },
         { headers: { "ngrok-skip-browser-warning": "true", Authorization: `Bearer ${await getToken()}` } }
       );
@@ -177,194 +127,161 @@ const RoomCheckAvailabiltiy = ({ bookingData, setBookingData, isAvailable, setIs
   };
 
   const today = new Date().toISOString().split("T")[0];
-  const canCheck = Boolean(bookingData.checkInDate && bookingData.checkOutDate);
 
-  const handleMainAction = () => {
-    if (!user) return toast.error("Please log in first");
-    if (!isAvailable) return handleCheckAvailability();
-    return paymentChoice === "stripe" ? handlePayWithStripe() : handlePayAtHotel();
-  };
+  const fieldLabel = "block px-4 pt-3 pb-1 text-xs text-stone-400";
+  const dateInput =
+    "w-full bg-transparent px-4 pb-3 text-[15px] text-white outline-none [color-scheme:dark] disabled:text-stone-500";
 
-  const mainLabel = loading
-    ? isAvailable
-      ? paymentChoice === "stripe"
-        ? "Redirecting to Stripe…"
-        : "Confirming booking…"
-      : "Checking…"
-    : !canCheck
-    ? "Add dates to continue"
-    : !isAvailable
-    ? "Check availability"
-    : paymentChoice === "stripe"
-    ? "Reserve & pay"
-    : "Reserve";
+  const Spinner = () => (
+    <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
+    </svg>
+  );
+
+  const stepBtn =
+    "w-10 h-10 flex items-center justify-center text-stone-300 hover:text-white hover:bg-white/5 transition-colors disabled:opacity-40";
 
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-[0_6px_20px_rgba(0,0,0,0.12)]">
+    <div className="bg-stone-900 text-stone-100 p-8">
       {/* Price */}
-      <div className="flex items-end justify-between gap-3 mb-6">
-        <p className="text-gray-900">
-          <span className="text-2xl font-semibold">
-            {currency}
-            {Number(pricePerNight).toLocaleString()}
-          </span>{" "}
-          <span className="text-gray-600">night</span>
-        </p>
-        <p className="flex items-center gap-1 text-sm text-gray-900">
-          <Star className="w-3.5 h-3.5 fill-gray-900" />
-          <span className="font-semibold">4.5</span>
-          <span className="text-gray-400">·</span>
-          <span className="text-gray-500 underline underline-offset-2">200+ reviews</span>
-        </p>
-      </div>
+      <p className="text-xs tracking-[0.14em] uppercase text-stone-400">From</p>
+      <p className="mt-1.5 text-[15px] text-stone-300">
+        <span className="font-playfair text-5xl text-white">${pricePerNight}</span> / night
+      </p>
 
-      {/* Dates + guests in one bordered box */}
-      <div className="rounded-xl border border-gray-400 overflow-hidden">
-        <div className="grid grid-cols-2 divide-x divide-gray-400">
-          <DateField
-            label="Check-in"
+      {/* Dates + guests */}
+      <div className="mt-6 flex flex-col gap-px bg-stone-700">
+        <div className="bg-stone-800">
+          <label htmlFor="check-in" className={fieldLabel}>Check-in</label>
+          <input
+            id="check-in"
+            type="date"
             value={bookingData.checkInDate}
             min={today}
-            onChange={(value) => {
-              setBookingData((p) => ({
-                ...p,
-                checkInDate: value,
-                // keep check-out after check-in
-                checkOutDate: p.checkOutDate && p.checkOutDate <= value ? "" : p.checkOutDate,
-              }));
+            onChange={(e) => {
+              setBookingData((p) => ({ ...p, checkInDate: e.target.value }));
               setIsAvailabe(false);
             }}
+            className={dateInput}
           />
-          <DateField
-            label="Checkout"
+        </div>
+        <div className="bg-stone-800">
+          <label htmlFor="check-out" className={fieldLabel}>Check-out</label>
+          <input
+            id="check-out"
+            type="date"
             value={bookingData.checkOutDate}
             min={bookingData.checkInDate || today}
             disabled={!bookingData.checkInDate}
-            onChange={(value) => {
-              setBookingData((p) => ({ ...p, checkOutDate: value }));
+            onChange={(e) => {
+              setBookingData((p) => ({ ...p, checkOutDate: e.target.value }));
               setIsAvailabe(false);
             }}
+            className={dateInput}
           />
         </div>
-        <div className="flex items-center justify-between px-4 py-2.5 border-t border-gray-400">
+        <div className="bg-stone-800 flex items-center justify-between pr-2">
           <div>
-            <span className="block text-[10px] font-bold text-gray-900 uppercase tracking-wide">Guests</span>
-            <span className="text-sm text-gray-900">
-              {bookingData.guests} guest{bookingData.guests > 1 ? "s" : ""}
+            <span className={fieldLabel}>Guests</span>
+            <span className="block px-4 pb-3 text-[15px] text-white">
+              {bookingData.guests} {bookingData.guests === 1 ? "guest" : "guests"}
             </span>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1">
             <button
               type="button"
               aria-label="Fewer guests"
               disabled={bookingData.guests <= 1}
               onClick={() => setBookingData((p) => ({ ...p, guests: Math.max(1, p.guests - 1) }))}
-              className="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center text-gray-600 hover:border-gray-900 hover:text-gray-900 disabled:opacity-30 disabled:hover:border-gray-300 transition-colors cursor-pointer disabled:cursor-not-allowed"
+              className={stepBtn}
             >
-              <Minus className="w-3.5 h-3.5" />
+              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" aria-hidden="true">
+                <path d="M5 12h14" />
+              </svg>
             </button>
-            <span className="w-4 text-center text-sm font-medium">{bookingData.guests}</span>
             <button
               type="button"
               aria-label="More guests"
               disabled={bookingData.guests >= 6}
               onClick={() => setBookingData((p) => ({ ...p, guests: Math.min(6, p.guests + 1) }))}
-              className="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center text-gray-600 hover:border-gray-900 hover:text-gray-900 disabled:opacity-30 disabled:hover:border-gray-300 transition-colors cursor-pointer disabled:cursor-not-allowed"
+              className={stepBtn}
             >
-              <Plus className="w-3.5 h-3.5" />
+              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
             </button>
           </div>
         </div>
       </div>
 
-      {/* Payment choice (after availability is confirmed) */}
+      {/* Availability note */}
       {isAvailable && (
-        <div className="mt-5">
-          <p className="flex items-center gap-2 text-sm font-medium text-emerald-700 mb-3">
-            <CircleCheck className="w-4 h-4" />
-            Your dates are available
-          </p>
-          <div className="space-y-2" role="radiogroup" aria-label="Payment method">
-            {PAYMENT_OPTIONS.map(({ id: optionId, label, sub, icon: Icon }) => {
-              const selected = paymentChoice === optionId;
-              return (
-                <button
-                  key={optionId}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  disabled={loading}
-                  onClick={() => setPaymentChoice(optionId)}
-                  className={`w-full flex items-center gap-3 p-3.5 rounded-xl border text-left transition-colors cursor-pointer ${
-                    selected ? "border-gray-900 ring-1 ring-gray-900 bg-gray-50" : "border-gray-200 hover:border-gray-400"
-                  }`}
-                >
-                  <Icon className="w-5 h-5 text-gray-700 shrink-0" strokeWidth={1.75} />
-                  <span className="flex-1 min-w-0">
-                    <span className="block text-sm font-semibold text-gray-900">{label}</span>
-                    <span className="block text-xs text-gray-500">{sub}</span>
-                  </span>
-                  <span
-                    className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                      selected ? "border-gray-900" : "border-gray-300"
-                    }`}
-                  >
-                    {selected && <span className="w-2.5 h-2.5 rounded-full bg-gray-900" />}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        <p className="mt-4 flex items-center gap-2 text-sm text-emerald-300">
+          <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M20 6 9 17l-5-5" />
+          </svg>
+          Available for your dates. Choose how to pay.
+        </p>
       )}
 
-      {/* Main action */}
-      <button
-        type="button"
-        disabled={loading || !canCheck}
-        onClick={handleMainAction}
-        className="mt-5 w-full flex items-center justify-center gap-2 py-3.5 rounded-xl text-white font-semibold bg-gradient-to-r from-rose-500 via-pink-600 to-rose-600 bg-[length:200%_100%] bg-left hover:bg-right transition-all duration-500 disabled:from-gray-300 disabled:via-gray-300 disabled:to-gray-300 disabled:cursor-not-allowed cursor-pointer"
-      >
-        {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-        {mainLabel}
-      </button>
-
-      <p className="flex items-center justify-center gap-1.5 mt-3 text-sm text-gray-500">
-        {isAvailable && paymentChoice === "stripe" ? (
-          <>
-            <ShieldCheck className="w-4 h-4" />
-            Payments are processed securely by Stripe
-          </>
+      {/* Actions */}
+      <div className="mt-4 space-y-2">
+        {!isAvailable ? (
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => {
+              if (!user) return toast.error("Please log in first");
+              handleCheckAvailability();
+            }}
+            className="w-full h-[52px] flex items-center justify-center gap-2 bg-[#f6f4ef] text-stone-900 text-[15px] font-semibold tracking-wide hover:bg-white transition-colors disabled:opacity-60"
+          >
+            {loading && <Spinner />}
+            Check availability
+          </button>
         ) : (
-          "You won't be charged yet"
+          <>
+            <button
+              type="button"
+              disabled={loading}
+              onClick={handlePayWithStripe}
+              className="w-full h-[52px] flex items-center justify-center gap-2 bg-[#f6f4ef] text-stone-900 text-[15px] font-semibold tracking-wide hover:bg-white transition-colors disabled:opacity-60"
+            >
+              {loading && <Spinner />}
+              Pay now with card
+            </button>
+            <button
+              type="button"
+              disabled={loading}
+              onClick={handlePayAtHotel}
+              className="w-full h-[52px] flex items-center justify-center border border-stone-500 text-white text-[15px] font-semibold tracking-wide hover:border-white transition-colors disabled:opacity-60"
+            >
+              Pay at the hotel
+            </button>
+          </>
         )}
-      </p>
+        <p className="pt-1 text-center text-[13px] text-stone-400">
+          {isAvailable ? "Card payments are handled securely by Stripe" : "You won’t be charged yet"}
+        </p>
+      </div>
 
       {/* Price breakdown */}
       {total && (
-        <div className="mt-6 space-y-3 text-gray-700">
+        <dl className="mt-6 pt-5 border-t border-stone-700 space-y-2 text-sm text-stone-300">
           <div className="flex justify-between">
-            <span className="underline underline-offset-2">
-              {currency}
-              {Number(pricePerNight).toLocaleString()} × {nights} night{nights > 1 ? "s" : ""}
-            </span>
-            <span>
-              {currency}
-              {(pricePerNight * nights).toLocaleString()}
-            </span>
+            <dt>${pricePerNight} × {nights} night{nights > 1 ? "s" : ""}</dt>
+            <dd>${total}</dd>
           </div>
           <div className="flex justify-between">
-            <span className="underline underline-offset-2">Service fee</span>
-            <span>{currency}0</span>
+            <dt>Service fee</dt>
+            <dd>$0</dd>
           </div>
-          <div className="flex justify-between pt-4 border-t border-gray-200 font-semibold text-gray-900">
-            <span>Total</span>
-            <span>
-              {currency}
-              {total.toLocaleString()}
-            </span>
+          <div className="flex justify-between pt-3 border-t border-stone-700 text-base font-semibold text-white">
+            <dt>Total</dt>
+            <dd>${total}</dd>
           </div>
-        </div>
+        </dl>
       )}
     </div>
   );

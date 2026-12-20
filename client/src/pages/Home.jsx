@@ -1,7 +1,6 @@
 import React from "react";
 import Hero from "../components/Hero";
 import FeaturedDestination from "../components/FeaturedDestination";
-import { BadgePercent, Globe2, MessageCircleHeart } from "lucide-react";
 import HeaderText from "../components/HeaderText";
 import ExclusiveOffers from "../components/ExclusiveOffers";
 import Testimonials from "../components/Testimonials";
@@ -16,33 +15,15 @@ const Home = () => {
 
   const featuredHeader = {
     title: "Featured Destinations",
-    eyebrow: "Top Picks",
-    icon: Globe2,
     desc: "Explore our handpicked selection of stunning destinations and luxury accommodations around the world",
-    style: "items-start justify-start text-left",
-  };
-
-  const exclusiveOffers = {
-    title: "Exclusive Offers",
-    eyebrow: "Limited-Time Deals",
-    icon: BadgePercent,
-    desc: "Unlock special deals and limited-time offers on premium hotels and resorts worldwide",
-    style: "items-start justify-start text-left",
-  };
-
-  const testimonials = {
-    title: "What Our Guests Say",
-    eyebrow: "Guest Stories",
-    icon: MessageCircleHeart,
-    desc: "Real experiences from travelers who discovered their perfect getaway with us",
     style: "items-start justify-start text-left",
   };
 
   return (
     <div className="bg-gradient-to-b from-white via-gray-50 to-white">
       <Hero />
-      
-      <div className="px-6 md:px-16 lg:px-24 xl:px-32">
+
+      <div className="px-6 md:px-16 lg:px-24 xl:px-48">
         {/* Recommended Hotels Section */}
         {isLoading ? (
           <div className="mt-28">
@@ -63,8 +44,6 @@ const Home = () => {
             title={featuredHeader.title}
             description={featuredHeader.desc}
             style={featuredHeader.style}
-            eyebrow={featuredHeader.eyebrow}
-            icon={featuredHeader.icon}
           />
           {isLoading ? (
             <GridSkeleton count={4} />
@@ -73,34 +52,13 @@ const Home = () => {
           )}
         </section>
 
-        {/* Exclusive Offers Section */}
-        <section className="relative">
-          <HeaderText
-            title={exclusiveOffers.title}
-            description={exclusiveOffers.desc}
-            style={exclusiveOffers.style}
-            eyebrow={exclusiveOffers.eyebrow}
-            icon={exclusiveOffers.icon}
-          />
-          <ExclusiveOffers />
-        </section>
+      </div>
 
-        {/* Testimonials Section */}
-        <section className="relative">
-          <HeaderText
-            title={testimonials.title}
-            description={testimonials.desc}
-            style={testimonials.style}
-            eyebrow={testimonials.eyebrow}
-            icon={testimonials.icon}
-          />
-          <Testimonials />
-        </section>
-
-        {/* Newsletter Section */}
-        <section className="mb-20">
-          <NewsLetter />
-        </section>
+      {/* Full-width editorial sections */}
+      <div className="mt-28">
+        <ExclusiveOffers />
+        <Testimonials />
+        <NewsLetter />
       </div>
     </div>
   );
