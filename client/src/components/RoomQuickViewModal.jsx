@@ -1,5 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { optimizeImage } from "../utils/image";
+
+// Size used by the quick view, so cards can preload the same URLs
+export const quickViewImage = (url) => optimizeImage(url, 1200);
 
 const RoomQuickViewModal = ({ room, isOpen, onClose }) => {
   const [imgIndex, setImgIndex] = useState(0);
@@ -51,7 +55,7 @@ const RoomQuickViewModal = ({ room, isOpen, onClose }) => {
         {count > 0 && (
           <img
             key={current}
-            src={images[current]}
+            src={quickViewImage(images[current])}
             alt={room?.hotel?.name}
             className="absolute inset-0 w-full h-full object-cover"
           />
