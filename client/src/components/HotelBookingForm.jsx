@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { assets, cities } from "../assets/assets";
+import { cities } from "../assets/assets";
 import { useAppContext } from "../context/AppContext";
 import axios from "axios";
 
@@ -45,83 +45,102 @@ const HotelForm = () => {
     }
   };
 
+  const field = "flex items-center gap-2.5 min-w-0 px-3 lg:px-4 py-2 cursor-text";
+  const labelText = "block text-[11px] font-semibold text-stone-900";
+  const input =
+    "block w-full bg-transparent text-sm text-stone-700 placeholder:text-stone-500 outline-none mt-0.5 [color-scheme:light]";
+  const divider = "lg:border-l lg:border-stone-200";
+
   return (
     <form
       onSubmit={handleSearch}
-      className="bg-white w-full lg:w-max mt-5 text-gray-500 rounded-lg px-6 py-4  flex flex-wrap  gap-4 max-md:mx-auto mb-10"
+      className="w-full max-w-[840px] bg-white rounded-2xl p-2 shadow-xl shadow-black/10 grid grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_0.6fr_auto] items-center gap-1 lg:gap-0"
     >
-      <div>
-        <div className="flex items-center gap-2">
-          <img src={assets.calenderIcon} alt="" className="h-4" />
-          <label htmlFor="destinationInput">Destination</label>
-        </div>
-        <input
-          list="destinations"
-          id="destinationInput"
-          type="text"
-          className=" rounded border border-gray-200 px-3 py-1.5 mt-1.5 text-sm outline-none"
-          placeholder="Type here"
-          required
-          onChange={(e) => setDestination(e.target.value)}
-          value={destination}
-        />
+      <label htmlFor="destinationInput" className={`${field} col-span-2 lg:col-span-1`}>
+        <svg className="w-4 h-4 shrink-0 text-stone-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z" />
+          <circle cx="12" cy="10" r="3" />
+        </svg>
+        <span className="min-w-0 flex-1">
+          <span className={labelText}>Destination</span>
+          <input
+            list="destinations"
+            id="destinationInput"
+            type="text"
+            className={input}
+            placeholder="Where are you going?"
+            required
+            onChange={(e) => setDestination(e.target.value)}
+            value={destination}
+          />
+        </span>
         <datalist id="destinations">
           {cities.map((city, index) => (
             <option value={city} key={index} />
           ))}
         </datalist>
-      </div>
+      </label>
 
-      <div>
-        <div className="flex items-center gap-2">
-          <img src={assets.calenderIcon} alt="calenderIcon" className="h-4" />
-          <label htmlFor="checkIn">Check in</label>
-        </div>
-        <input
-          id="checkIn"
-          type="date"
-          value={checkIn}
-          onChange={(e) => setCheckIn(e.target.value)}
-          className=" rounded border border-gray-200 px-3 py-1.5 mt-1.5 text-sm outline-none"
-        />
-      </div>
+      <label htmlFor="checkIn" className={`${field} ${divider}`}>
+        <span className="min-w-0 flex-1">
+          <span className={labelText}>Check in</span>
+          <input
+            id="checkIn"
+            type="date"
+            value={checkIn}
+            onChange={(e) => setCheckIn(e.target.value)}
+            className={input}
+          />
+        </span>
+      </label>
 
-      <div>
-        <div className="flex items-center gap-2">
-          <img src={assets.calenderIcon} alt="calenderIcon" className="h-4" />
+      <label htmlFor="checkOut" className={`${field} ${divider}`}>
+        <span className="min-w-0 flex-1">
+          <span className={labelText}>Check out</span>
+          <input
+            id="checkOut"
+            type="date"
+            value={checkOut}
+            min={checkIn || undefined}
+            onChange={(e) => setCheckOut(e.target.value)}
+            className={input}
+          />
+        </span>
+      </label>
 
-          <label htmlFor="checkOut">Check out</label>
-        </div>
-        <input
-          id="checkOut"
-          type="date"
-          value={checkOut}
-          onChange={(e) => setCheckOut(e.target.value)}
-          className=" rounded border border-gray-200 px-3 py-1.5 mt-1.5 text-sm outline-none"
-        />
-      </div>
+      <label htmlFor="guests" className={`${field} ${divider} col-span-2 lg:col-span-1`}>
+        <svg className="w-4 h-4 shrink-0 text-stone-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1" />
+        </svg>
+        <span className="min-w-0 flex-1">
+          <span className={labelText}>Guests</span>
+          <input
+            min={1}
+            max={4}
+            id="guests"
+            type="number"
+            value={guests}
+            onChange={(e) => setGuests(e.target.value)}
+            className={input}
+            placeholder="1"
+          />
+        </span>
+      </label>
 
-      <div className="flex md:flex-col max-md:gap-2 max-md:items-center">
-        <label htmlFor="guests">Guests</label>
-        <input
-          min={1}
-          max={4}
-          id="guests"
-          type="number"
-          value={guests}
-          onChange={(e) => setGuests(e.target.value)}
-          className=" rounded border border-gray-200 px-3 py-1.5 mt-1.5 text-sm outline-none  max-w-16"
-          placeholder="1"
-        />
-      </div>
-
-      <button className="flex items-center justify-center gap-1 rounded-md bg-black py-3 px-4 text-white my-auto cursor-pointer max-md:w-full max-md:py-1">
-        <img src={assets.searchIcon} alt="calenderIcon" className="h-7" />
-
-        <span>Search</span>
+      <button
+        type="submit"
+        className="col-span-2 lg:col-span-1 lg:ml-1 h-12 px-5 rounded-xl bg-stone-900 hover:bg-stone-700 text-white text-sm font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer"
+      >
+        <svg className="w-[17px] h-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" />
+        </svg>
+        Search
       </button>
     </form>
   );
 };
+
 
 export default HotelForm;

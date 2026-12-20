@@ -1,14 +1,27 @@
 @import "tailwindcss";
-@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@100..900&family=Playfair:ital,opsz,wght@0,5..1200,300..900;1,5..1200,300..900&family=Roboto:ital,wght@0,100..900;1,100..900&display=swap");
-* {
-  font-family: "Outfit";
+@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@100..900&family=Manrope:wght@200..800&family=Playfair:ital,opsz,wght@0,5..1200,300..900;1,5..1200,300..900&family=Roboto:ital,wght@0,100..900;1,100..900&display=swap");
+html,
+body {
+  font-family: "Outfit", sans-serif;
+}
+
+/* Section and page titles: thin text with the last word bold */
+.heading {
+  font-family: "Manrope", sans-serif;
+  font-weight: 200;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+}
+.heading b {
+  font-weight: 800;
 }
 
 .font-playfair {
-  font-family: "Playfair" !important;
+  font-family: "Playfair", serif !important;
 }
 
 @theme {
+  --font-sans: "Outfit", ui-sans-serif, system-ui, sans-serif;
   --color-primary: #2563eb;
   --color-secondary: #fbbf24;
 }
@@ -271,3 +284,29 @@ html {
 .animate-rotate-slow {
   animation: rotate 20s linear infinite;
 }
+
+/* Quick-view modal: short, snappy entrance */
+@keyframes modal-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.animate-modal-overlay {
+  animation: fade-in 150ms ease-out;
+}
+
+.animate-modal-pop {
+  animation: modal-pop 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Quick fade for pages and viewers that should feel instant */
+.animate-fade-in-fast {
+  animation: fade-in 200ms ease-out;
+}
+

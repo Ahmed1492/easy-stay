@@ -1,294 +1,168 @@
 import { Link } from "react-router-dom";
-import { assets } from "../assets/assets";
+import Logo from "./Logo";
+
+const iconProps = {
+  className: "w-[18px] h-[18px] shrink-0",
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 1.75,
+  strokeLinecap: "round",
+  strokeLinejoin: "round",
+  "aria-hidden": true,
+};
+
+const features = [
+  {
+    text: "Secure booking",
+    icon: (
+      <svg {...iconProps}>
+        <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+        <path d="m9 12 2 2 4-4" />
+      </svg>
+    ),
+  },
+  {
+    text: "Best price guarantee",
+    icon: (
+      <svg {...iconProps}>
+        <path d="M12.59 2.59A2 2 0 0 0 11.17 2H4a2 2 0 0 0-2 2v7.17a2 2 0 0 0 .59 1.42l8.7 8.7a2.43 2.43 0 0 0 3.42 0l6.58-6.58a2.43 2.43 0 0 0 0-3.42z" />
+        <circle cx="7.5" cy="7.5" r="1" />
+      </svg>
+    ),
+  },
+  {
+    text: "24/7 support",
+    icon: (
+      <svg {...iconProps}>
+        <path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" />
+      </svg>
+    ),
+  },
+  {
+    text: "Verified reviews",
+    icon: (
+      <svg {...iconProps}>
+        <path d="M20 6 9 17l-5-5" />
+      </svg>
+    ),
+  },
+];
+
+const columns = [
+  {
+    title: "Company",
+    links: [
+      { name: "About us", path: "/about" },
+      { name: "Careers", path: "#" },
+      { name: "Press & media", path: "#" },
+      { name: "Blog", path: "#" },
+      { name: "Partners", path: "#" },
+    ],
+  },
+  {
+    title: "Support",
+    links: [
+      { name: "Help centre", path: "#" },
+      { name: "Safety information", path: "#" },
+      { name: "Cancellation options", path: "#" },
+      { name: "Contact us", path: "#" },
+      { name: "Accessibility", path: "#" },
+    ],
+  },
+  {
+    title: "Discover",
+    links: [
+      { name: "Hotels", path: "/rooms" },
+      { name: "Experiences", path: "/experience" },
+      { name: "Destinations", path: "#" },
+      { name: "Special offers", path: "#" },
+      { name: "Gift cards", path: "#" },
+    ],
+  },
+];
+
+const bottomLinks = ["Privacy", "Terms", "Cookies", "Instagram", "Facebook", "LinkedIn"];
+
+const FooterLink = ({ path, children }) =>
+  path.startsWith("/") ? (
+    <Link to={path} className="text-stone-300 hover:text-white transition-colors">
+      {children}
+    </Link>
+  ) : (
+    <a href={path} className="text-stone-300 hover:text-white transition-colors">
+      {children}
+    </a>
+  );
 
 const Footer = () => {
   const currentYear = new Date().getFullYear();
 
-  const companyLinks = [
-    { name: "About Us", path: "/about" },
-    { name: "Careers", path: "#" },
-    { name: "Press & Media", path: "#" },
-    { name: "Blog", path: "#" },
-    { name: "Partners", path: "#" },
-  ];
-
-  const supportLinks = [
-    { name: "Help Center", path: "#" },
-    { name: "Safety Information", path: "#" },
-    { name: "Cancellation Options", path: "#" },
-    { name: "Contact Us", path: "#" },
-    { name: "Accessibility", path: "#" },
-  ];
-
-  const discoverLinks = [
-    { name: "Hotels", path: "/rooms" },
-    { name: "Experiences", path: "/experience" },
-    { name: "Destinations", path: "#" },
-    { name: "Special Offers", path: "#" },
-    { name: "Gift Cards", path: "#" },
-  ];
-
-  const socialLinks = [
-    { icon: assets.instagramIcon, name: "Instagram", url: "#" },
-    { icon: assets.facebookIcon, name: "Facebook", url: "#" },
-    { icon: assets.twitterIcon, name: "Twitter", url: "#" },
-    { icon: assets.linkendinIcon, name: "LinkedIn", url: "#" },
-  ];
-
-const features = [
-  {
-    icon: (
-      <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" d="M12 8c-1.657 0-3 1.343-3 3 0 1.657 3 5 3 5s3-3.343 3-5c0-1.657-1.343-3-3-3z" />
-        <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.364 6.364l-1.414-1.414M7.05 7.05 5.636 5.636m12.728 0-1.414 1.414M7.05 16.95l-1.414 1.414" />
-      </svg>
-    ),
-    text: "Best Price Guarantee",
-  },
-  {
-    icon: (
-      <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" d="M12 11c1.657 0 3-1.343 3-3V6a3 3 0 10-6 0v2c0 1.657 1.343 3 3 3z" />
-        <path strokeLinecap="round" strokeLinejoin="round" d="M5 11h14v7a2 2 0 01-2 2H7a2 2 0 01-2-2v-7z" />
-      </svg>
-    ),
-    text: "Secure Booking",
-  },
-  {
-    icon: (
-      <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" d="M8 10h.01M12 10h.01M16 10h.01" />
-        <path strokeLinecap="round" strokeLinejoin="round" d="M21 12c0 4.418-4.03 8-9 8a9.77 9.77 0 01-4-.8L3 20l1.2-3.2A7.72 7.72 0 013 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-      </svg>
-    ),
-    text: "24/7 Support",
-  },
-  {
-    icon: (
-      <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-      </svg>
-    ),
-    text: "Verified Reviews",
-  },
-];
-
   return (
-    <footer className="bg-gradient-to-br mt-[4rem] from-gray-900 via-gray-800 to-gray-900 text-gray-300">
-      {/* Features Bar */}
-      <div className="border-b border-gray-700">
-        <div className="px-6 md:px-16 lg:px-24 xl:px-32 py-8">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-            {features.map((feature, index) => (
-              <div
-                key={index}
-                className="flex items-center gap-3 justify-center md:justify-start group"
-              >
-                <div className="text-blue-400 group-hover:text-blue-300 group-hover:scale-110 transition-all">
-                  {feature.icon}
-                </div>
-                <span className="text-sm font-medium text-gray-300 group-hover:text-white transition-colors">
-                  {feature.text}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
+    <footer className="bg-stone-900 text-stone-100 px-6 md:px-16 lg:px-24 xl:px-48 pt-16 pb-7">
+      <div>
+        {/* Trust row */}
+        <ul className="grid grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-4 pb-10 border-b border-stone-700 text-sm text-stone-300">
+          {features.map((f) => (
+            <li key={f.text} className="flex items-center gap-2.5">
+              {f.icon}
+              {f.text}
+            </li>
+          ))}
+        </ul>
 
-      {/* Main Footer Content */}
-      <div className="px-6 md:px-16 lg:px-24 xl:px-32 py-16">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10">
-          {/* Brand Section */}
-          <div className="lg:col-span-2">
-            <Link to="/" className="inline-block mb-6">
-              <img
-                src={assets.logo}
-                alt="logo"
-                className="w-44 h-auto object-cover brightness-0 invert"
-              />
+        {/* Brand + link columns */}
+        <div className="py-12 grid grid-cols-2 md:grid-cols-[2fr_1fr_1fr_1fr] gap-x-8 gap-y-10">
+          <div className="col-span-2 md:col-span-1">
+            <Link to="/" aria-label="QuickStay home" className="inline-block">
+              <Logo className="text-white" />
             </Link>
-            <p className="text-gray-400 leading-relaxed mb-6 max-w-sm">
-              Discover the world's most extraordinary places to stay, from
-              boutique hotels to luxury villas and private islands. Your perfect
-              getaway awaits.
+            <p className="mt-4 max-w-[340px] text-[15px] leading-relaxed text-stone-400">
+              Extraordinary places to stay, from boutique hotels to luxury villas and private islands.
             </p>
+          </div>
 
-            {/* Social Links */}
-            <div className="mb-6">
-              <p className="text-white font-semibold mb-4">Follow Us</p>
-              <div className="flex items-center gap-3">
-                {socialLinks.map((social, index) => (
-                  <a
-                    key={index}
-                    href={social.url}
-                    className="w-10 h-10 bg-gray-800 rounded-full flex items-center justify-center hover:bg-gradient-to-r hover:from-blue-600 hover:to-purple-600 transition-all duration-300 group border border-gray-700 hover:border-transparent"
-                    aria-label={social.name}
-                  >
-                    <img
-                      src={social.icon}
-                      className="w-5 h-5 brightness-0 invert group-hover:scale-110 transition-transform"
-                      alt={social.name}
-                    />
-                  </a>
+          {columns.map((col) => (
+            <nav key={col.title} aria-label={col.title}>
+              <p className="font-semibold text-white">{col.title}</p>
+              <ul className="mt-4 space-y-2.5 text-[15px]">
+                {col.links.map((link) => (
+                  <li key={link.name}>
+                    <FooterLink path={link.path}>{link.name}</FooterLink>
+                  </li>
                 ))}
-              </div>
-            </div>
-
-            {/* App Download Badges */}
-            <div>
-              <p className="text-white font-semibold mb-3">Download Our App</p>
-              <div className="flex flex-col sm:flex-row gap-3">
-                <button className="bg-gray-800 hover:bg-gray-700 px-4 py-2.5 rounded-lg flex items-center gap-3 transition-colors border border-gray-700 hover:border-gray-600">
-                  <svg className="w-7 h-7 text-white" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09l.01-.01zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z"/>
-                  </svg>
-                  <div className="text-left">
-                    <div className="text-xs text-gray-400">Download on the</div>
-                    <div className="text-sm font-semibold text-white">App Store</div>
-                  </div>
-                </button>
-                <button className="bg-gray-800 hover:bg-gray-700 px-4 py-2.5 rounded-lg flex items-center gap-3 transition-colors border border-gray-700 hover:border-gray-600">
-                  <svg className="w-7 h-7 text-white" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M3,20.5V3.5C3,2.91 3.34,2.39 3.84,2.15L13.69,12L3.84,21.85C3.34,21.6 3,21.09 3,20.5M16.81,15.12L6.05,21.34L14.54,12.85L16.81,15.12M20.16,10.81C20.5,11.08 20.75,11.5 20.75,12C20.75,12.5 20.53,12.9 20.18,13.18L17.89,14.5L15.39,12L17.89,9.5L20.16,10.81M6.05,2.66L16.81,8.88L14.54,11.15L6.05,2.66Z"/>
-                  </svg>
-                  <div className="text-left">
-                    <div className="text-xs text-gray-400">Get it on</div>
-                    <div className="text-sm font-semibold text-white">Google Play</div>
-                  </div>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Company Links */}
-          <div>
-            <h3 className="text-white font-bold text-lg mb-4">Company</h3>
-            <ul className="space-y-3">
-              {companyLinks.map((link, index) => (
-                <li key={index}>
-                  <Link
-                    to={link.path}
-                    className="text-gray-400 hover:text-white hover:translate-x-1 inline-block transition-all duration-200"
-                  >
-                    {link.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Support Links */}
-          <div>
-            <h3 className="text-white font-bold text-lg mb-4">Support</h3>
-            <ul className="space-y-3">
-              {supportLinks.map((link, index) => (
-                <li key={index}>
-                  <a
-                    href={link.path}
-                    className="text-gray-400 hover:text-white hover:translate-x-1 inline-block transition-all duration-200"
-                  >
-                    {link.name}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Discover Links */}
-          <div>
-            <h3 className="text-white font-bold text-lg mb-4">Discover</h3>
-            <ul className="space-y-3">
-              {discoverLinks.map((link, index) => (
-                <li key={index}>
-                  <Link
-                    to={link.path}
-                    className="text-gray-400 hover:text-white hover:translate-x-1 inline-block transition-all duration-200"
-                  >
-                    {link.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
+              </ul>
+            </nav>
+          ))}
         </div>
 
-        {/* Newsletter Section */}
-        {/* <div className="mt-12 pt-12 border-t border-gray-700">
-          <div className="max-w-2xl mx-auto text-center">
-            <h3 className="text-white font-bold text-2xl mb-3">
-              Stay Updated with Exclusive Offers
-            </h3>
-            <p className="text-gray-400 mb-6">
-              Subscribe to our newsletter for travel inspiration, special deals, and insider tips.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
-              <input
-                type="email"
-                className="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all"
-                placeholder="Enter your email address"
-              />
-              <button className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white px-8 py-3 rounded-lg font-semibold transition-all duration-300 hover:shadow-lg hover:shadow-blue-500/50 flex items-center justify-center gap-2">
-                Subscribe
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                </svg>
-              </button>
-            </div>
-            <p className="text-gray-500 text-xs mt-3">
-              By subscribing, you agree to our Privacy Policy and consent to receive updates.
-            </p>
-          </div>
-        </div> */}
-      </div>
-
-      {/* Bottom Bar */}
-      <div className="border-t border-gray-700">
-        <div className="px-6 md:px-16 lg:px-24 xl:px-32 py-6">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-            <p className="text-gray-400 text-sm text-center md:text-left">
-              © {currentYear} QuickStay. Built by{" "}
-              <span className="text-gray-300 font-medium">Ahmed Mohamed</span>
-              . All rights reserved.
-            </p>
-            <div className="flex items-center gap-6">
-              <a
-                href="#"
-                className="text-gray-400 hover:text-white text-sm transition-colors"
-              >
-                Privacy Policy
-              </a>
-              <a
-                href="#"
-                className="text-gray-400 hover:text-white text-sm transition-colors"
-              >
-                Terms of Service
-              </a>
-              <a
-                href="#"
-                className="text-gray-400 hover:text-white text-sm transition-colors"
-              >
-                Cookie Policy
-              </a>
-              <a
-                href="#"
-                className="text-gray-400 hover:text-white text-sm transition-colors"
-              >
-                Sitemap
-              </a>
-            </div>
-          </div>
+        {/* Bottom bar */}
+        <div className="pt-6 border-t border-stone-700 flex flex-col md:flex-row md:items-center md:justify-between gap-4 text-[13px] text-stone-400">
+          <p>
+            © {currentYear} QuickStay. Built by <span className="text-stone-200">Ahmed Mohamed</span>. All rights
+            reserved.
+          </p>
+          <ul className="flex flex-wrap gap-x-5 gap-y-2">
+            {bottomLinks.map((name) => (
+              <li key={name}>
+                <a href="#" className="hover:text-white transition-colors">
+                  {name}
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
 
-      {/* Back to Top Button */}
+      {/* Back to top */}
       <button
+        type="button"
         onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-        className="fixed bottom-8 right-8 bg-gradient-to-r from-blue-600 to-purple-600 text-white w-12 h-12 rounded-full shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-110 flex items-center justify-center z-50"
         aria-label="Back to top"
+        className="fixed bottom-6 right-6 z-50 w-11 h-11 flex items-center justify-center bg-stone-900 text-white border border-stone-700 shadow-lg hover:bg-stone-800 transition-colors"
       >
-        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 10l7-7m0 0l7 7m-7-7v18" />
+        <svg {...iconProps} className="w-[18px] h-[18px]">
+          <path d="m18 15-6-6-6 6" />
         </svg>
       </button>
     </footer>

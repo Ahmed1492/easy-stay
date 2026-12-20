@@ -19,23 +19,11 @@ const Home = () => {
     style: "items-start justify-start text-left",
   };
 
-  const exclusiveOffers = {
-    title: "Exclusive Offers",
-    desc: "Unlock special deals and limited-time offers on premium hotels and resorts worldwide",
-    style: "items-start justify-start text-left",
-  };
-
-  const testimonials = {
-    title: "What Our Guests Say",
-    desc: "Real experiences from travelers who discovered their perfect getaway with us",
-    style: "items-start justify-start text-left",
-  };
-
   return (
     <div className="bg-gradient-to-b from-white via-gray-50 to-white">
       <Hero />
-      
-      <div className="px-6 md:px-16 lg:px-24 xl:px-32">
+
+      <div className="px-6 md:px-16 lg:px-24 xl:px-48">
         {/* Recommended Hotels Section */}
         {isLoading ? (
           <div className="mt-28">
@@ -64,30 +52,13 @@ const Home = () => {
           )}
         </section>
 
-        {/* Exclusive Offers Section */}
-        <section className="relative">
-          <HeaderText
-            title={exclusiveOffers.title}
-            description={exclusiveOffers.desc}
-            style={exclusiveOffers.style}
-          />
-          <ExclusiveOffers />
-        </section>
+      </div>
 
-        {/* Testimonials Section */}
-        <section className="relative">
-          <HeaderText
-            title={testimonials.title}
-            description={testimonials.desc}
-            style={testimonials.style}
-          />
-          <Testimonials />
-        </section>
-
-        {/* Newsletter Section */}
-        <section className="mb-20">
-          <NewsLetter />
-        </section>
+      {/* Full-width editorial sections */}
+      <div className="mt-28">
+        <ExclusiveOffers />
+        <Testimonials />
+        <NewsLetter />
       </div>
     </div>
   );

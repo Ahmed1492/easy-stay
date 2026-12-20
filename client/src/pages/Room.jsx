@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import RoomImages from "../components/RoomImages";
 import RoomDescription from "../components/RoomDescription";
@@ -10,7 +10,6 @@ const Room = () => {
   const navigate = useNavigate();
   const { rooms } = useAppContext();
 
-  const [room, setRoom] = useState(null);
   const [isAvailable, setIsAvailabe] = useState(false);
   const [bookingData, setBookingData] = useState({ checkInDate: "", checkOutDate: "", guests: 1 });
 
@@ -18,24 +17,23 @@ const Room = () => {
     window.scrollTo(0, 0);
   }, [id]);
 
-  useEffect(() => {
-    // rooms not loaded yet — keep showing skeleton
-    if (rooms.length === 0) return;
-    const found = rooms.find((r) => r._id === id);
-    setRoom(found || false); // false = not found, null = still loading
-  }, [id, rooms]);
+  // Look the room up during render, so there is no extra skeleton frame.
+  // undefined = rooms still loading, null = not found
+  const room = useMemo(
+    () => (rooms.length === 0 ? undefined : rooms.find((r) => r._id === id) || null),
+    [id, rooms]
+  );
 
-  // rooms still loading (empty array) OR room not resolved yet
-  if (rooms.length === 0 || room === null) {
+  if (room === undefined) {
     return (
-      <div className="min-h-screen bg-gray-50 pt-24 px-6 md:px-16 lg:px-24 xl:px-32 pb-20">
+      <div className="min-h-screen bg-gray-50 pt-44 md:pt-52 px-6 md:px-16 lg:px-24 xl:px-48 pb-20">
         <RoomDetailSkeleton />
       </div>
     );
   }
 
   // rooms loaded but this ID doesn't exist
-  if (room === false) {
+  if (room === null) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
@@ -55,8 +53,8 @@ const Room = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="pt-24 pb-20 px-6 md:px-16 lg:px-24 xl:px-32">
+    <div className="min-h-screen bg-[#f6f4ef] text-stone-900">
+      <div className="pt-44 md:pt-52 pb-24 px-6 md:px-16 lg:px-24 xl:px-48">
         <RoomImages room={room} />
         <RoomDescription
           room={room}

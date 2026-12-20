@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { assets } from "../assets/assets";
+import Logo from "./Logo";
 import { useClerk, UserButton, useUser } from "@clerk/clerk-react";
 import { useAppContext } from "../context/AppContext";
 const Navbar = () => {
@@ -76,7 +77,7 @@ const Navbar = () => {
 
   return (
     <nav
-      className={`fixed top-0 left-0  w-full flex items-center justify-between px-4 md:px-16 lg:px-24 xl:px-32 transition-all duration-500 z-50 ${
+      className={`fixed top-0 left-0  w-full flex items-center justify-between px-4 md:px-16 lg:px-24 xl:px-48 transition-all duration-500 z-50 ${
         isScrolled
           ? "bg-white/80 shadow-md text-gray-700 backdrop-blur-lg py-3 md:py-4"
           : "py-4 md:py-6"
@@ -86,14 +87,10 @@ const Navbar = () => {
       <Link
         onClick={() => scroll(0, 0)}
         to="/"
+        aria-label="QuickStay home"
         className="flex items-center gap-2"
       >
-        <img
-          onClick={() => navigate("/")}
-          src={assets.logo}
-          alt="logo"
-          className={`w-40 object-cover ${isScrolled && "invert opacity-80"}`}
-        />
+        <Logo className={`transition-colors duration-500 ${isScrolled ? "text-stone-900" : "text-white"}`} />
       </Link>
       {/* Desktop Nav */}
       <div className="hidden md:flex items-center gap-4 lg:gap-8">

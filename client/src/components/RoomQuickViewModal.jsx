@@ -1,210 +1,142 @@
-import React, { useState } from "react";
-import { assets, facilityIcons } from "../assets/assets";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 const RoomQuickViewModal = ({ room, isOpen, onClose }) => {
   const [imgIndex, setImgIndex] = useState(0);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [isOpen, onClose]);
+
+  // Start from the first photo whenever a different room is opened
+  const [shownRoomId, setShownRoomId] = useState(room?._id);
+  if (room?._id !== shownRoomId) {
+    setShownRoomId(room?._id);
+    setImgIndex(0);
+  }
+
   if (!isOpen || !room) return null;
 
-  const prev = () => setImgIndex((i) => (i === 0 ? room.images.length - 1 : i - 1));
-  const next = () => setImgIndex((i) => (i === room.images.length - 1 ? 0 : i + 1));
+  const images = room.images?.length ? room.images : [];
+  const count = images.length;
+  const current = count ? imgIndex % count : 0;
+
+  const prev = () => setImgIndex((i) => (i - 1 + count) % count);
+  const next = () => setImgIndex((i) => (i + 1) % count);
+
+  const location = [room?.hotel?.city, room?.hotel?.address].filter(Boolean).join(" · ");
+  const details = [room.roomType, "2 beds", "4 guests", "45 m²", ...(room.amenities || [])].filter(Boolean);
+
+  const roundBtn =
+    "w-10 h-10 rounded-full bg-white/90 hover:bg-white text-gray-900 flex items-center justify-center shadow-sm transition-colors cursor-pointer";
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 animate-modal-overlay"
       onClick={onClose}
     >
       <div
-        className="relative bg-white rounded-3xl shadow-2xl w-full max-w-5xl max-h-[92vh] overflow-hidden flex flex-col animate-scale-in"
+        role="dialog"
+        aria-modal="true"
+        aria-label={room?.hotel?.name}
         onClick={(e) => e.stopPropagation()}
+        className="relative w-full max-w-5xl h-[min(600px,88vh)] rounded-3xl overflow-hidden bg-gray-900 shadow-2xl animate-modal-pop"
       >
-        {/* ── Close button ── */}
-        <button
-          onClick={onClose}
-          className="absolute top-4 right-4 z-30 w-9 h-9 bg-white/90 backdrop-blur-sm rounded-full shadow-lg flex items-center justify-center hover:bg-white hover:scale-110 transition-all duration-200"
-        >
-          <svg className="w-4 h-4 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
+        {/* Photo */}
+        {count > 0 && (
+          <img
+            key={current}
+            src={images[current]}
+            alt={room?.hotel?.name}
+            className="absolute inset-0 w-full h-full object-cover"
+          />
+        )}
 
-        {/* ── Two-column layout ── */}
-        <div className="flex flex-col lg:flex-row flex-1 overflow-hidden">
+        {/* Bottom fade so the text stays readable */}
+        <div className="absolute inset-x-0 bottom-0 h-[70%] bg-linear-to-t from-black/90 via-black/50 to-transparent pointer-events-none" />
 
-          {/* LEFT — image gallery */}
-          <div className="relative lg:w-[52%] flex-shrink-0 bg-gray-900 overflow-hidden" style={{ minHeight: "320px" }}>
-            <img
-              key={imgIndex}
-              src={room.images[imgIndex]}
-              alt={room?.hotel?.name}
-              className="w-full h-full object-cover"
-              style={{ minHeight: "320px" }}
-            />
+        {/* Top bar */}
+        <div className="absolute top-5 inset-x-5 flex items-center justify-between">
+          {count > 1 ? (
+            <span className="px-3 py-1.5 rounded-full bg-white/90 text-gray-900 text-xs font-semibold">
+              {current + 1} / {count}
+            </span>
+          ) : (
+            <span />
+          )}
+          <button onClick={onClose} aria-label="Close" className={roundBtn}>
+            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
 
-            {/* Dark gradient at bottom */}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
+        {/* Arrows */}
+        {count > 1 && (
+          <>
+            <button onClick={prev} aria-label="Previous photo" className={`${roundBtn} w-11 h-11 absolute left-5 top-[38%] -translate-y-1/2`}>
+              <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="m15 18-6-6 6-6" />
+              </svg>
+            </button>
+            <button onClick={next} aria-label="Next photo" className={`${roundBtn} w-11 h-11 absolute right-5 top-[38%] -translate-y-1/2`}>
+              <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="m9 18 6-6-6-6" />
+              </svg>
+            </button>
+          </>
+        )}
 
-            {/* Arrows */}
-            {room.images.length > 1 && (
-              <>
-                <button
-                  onClick={prev}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 bg-white/20 hover:bg-white/40 backdrop-blur-sm rounded-full flex items-center justify-center transition-all"
-                >
-                  <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" />
-                  </svg>
-                </button>
-                <button
-                  onClick={next}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 bg-white/20 hover:bg-white/40 backdrop-blur-sm rounded-full flex items-center justify-center transition-all"
-                >
-                  <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
-                  </svg>
-                </button>
-              </>
-            )}
-
-            {/* Thumbnail strip at bottom */}
-            {room.images.length > 1 && (
-              <div className="absolute bottom-4 left-4 right-4 flex gap-2 justify-center">
-                {room.images.slice(0, 5).map((img, i) => (
-                  <button
-                    key={i}
-                    onClick={() => setImgIndex(i)}
-                    className={`w-12 h-9 rounded-lg overflow-hidden border-2 transition-all flex-shrink-0 ${
-                      i === imgIndex ? "border-white scale-105" : "border-white/30 opacity-60 hover:opacity-90"
-                    }`}
-                  >
-                    <img src={img} alt="" className="w-full h-full object-cover" />
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {/* Top-left badge */}
-            <div className="absolute top-4 left-4 flex gap-2">
-              <span className="bg-orange-500 text-white text-[11px] font-bold px-3 py-1.5 rounded-full shadow-lg">
-                Popular
+        {/* Details */}
+        <div className="absolute inset-x-6 bottom-6 sm:inset-x-9 sm:bottom-8 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-5 sm:gap-8 text-white">
+          <div className="min-w-0">
+            <p className="flex flex-wrap items-center gap-x-2 text-[11px] sm:text-xs uppercase tracking-[0.14em] text-gray-300">
+              {location && <span className="truncate max-w-full">{location}</span>}
+              {location && <span aria-hidden="true">·</span>}
+              <span className="inline-flex items-center gap-1">
+                <svg className="w-3 h-3" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8L12 2.5z" />
+                </svg>
+                4.5
               </span>
-            </div>
-
-            {/* Image counter */}
-            <div className="absolute top-4 right-14 bg-black/40 backdrop-blur-sm text-white text-xs font-medium px-2.5 py-1 rounded-full">
-              {imgIndex + 1} / {room.images.length}
-            </div>
+              <span aria-hidden="true">·</span>
+              <span>200+ reviews</span>
+            </p>
+            <h2 className="mt-2 font-playfair text-3xl sm:text-5xl font-medium leading-[1.05]">
+              {room?.hotel?.name}
+            </h2>
+            <ul className="mt-4 flex flex-wrap items-center gap-y-1 text-sm text-gray-200">
+              {details.map((item, i) => (
+                <li key={item} className="flex items-center">
+                  {i > 0 && <span className="mx-3 text-gray-500" aria-hidden="true">|</span>}
+                  {item}
+                </li>
+              ))}
+            </ul>
           </div>
 
-          {/* RIGHT — details */}
-          <div className="flex-1 overflow-y-auto">
-            <div className="p-6 md:p-8 flex flex-col h-full">
-
-              {/* Hotel name + location */}
-              <div className="mb-5">
-                <div className="flex items-center gap-1.5 text-gray-400 text-xs mb-2">
-                  <svg className="w-3.5 h-3.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clipRule="evenodd" />
-                  </svg>
-                  <span className="truncate">{room?.hotel?.city}{room?.hotel?.address ? ` · ${room.hotel.address}` : ""}</span>
-                </div>
-                <h2 className="text-2xl font-bold text-gray-900 font-playfair leading-tight mb-2">
-                  {room?.hotel?.name}
-                </h2>
-
-                {/* Stars + rating */}
-                <div className="flex items-center gap-2">
-                  <div className="flex items-center gap-0.5">
-                    {[...Array(4)].map((_, i) => (
-                      <img key={i} src={assets.starIconFilled} alt="" className="w-3.5" />
-                    ))}
-                    <img src={assets.starIconOutlined} alt="" className="w-3.5" />
-                  </div>
-                  <span className="text-sm font-bold text-gray-800">4.5</span>
-                  <span className="text-xs text-gray-400">· 200+ reviews</span>
-                </div>
-              </div>
-
-              {/* Room type + quick stats row */}
-              <div className="flex flex-wrap items-center gap-2 mb-5">
-                <span className="bg-gray-100 text-gray-700 text-xs font-semibold px-3 py-1.5 rounded-full">
-                  {room.roomType}
-                </span>
-                <span className="bg-gray-100 text-gray-700 text-xs font-semibold px-3 py-1.5 rounded-full flex items-center gap-1">
-                  <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-                  </svg>
-                  2 Beds
-                </span>
-                <span className="bg-gray-100 text-gray-700 text-xs font-semibold px-3 py-1.5 rounded-full flex items-center gap-1">
-                  <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
-                  </svg>
-                  4 Guests
-                </span>
-                <span className="bg-gray-100 text-gray-700 text-xs font-semibold px-3 py-1.5 rounded-full flex items-center gap-1">
-                  <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
-                  </svg>
-                  45 m²
-                </span>
-              </div>
-
-              {/* Divider */}
-              <div className="border-t border-gray-100 mb-5" />
-
-              {/* Amenities */}
-              <div className="mb-5">
-                <p className="text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-3">Amenities</p>
-                <div className="grid grid-cols-2 gap-2">
-                  {room.amenities.map((item) => (
-                    <div key={item} className="flex items-center gap-2 bg-gray-50 rounded-xl px-3 py-2.5 border border-gray-100">
-                      {facilityIcons[item]
-                        ? <img className="w-4 h-4 flex-shrink-0" src={facilityIcons[item]} alt="" />
-                        : <svg className="w-4 h-4 text-gray-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
-                      }
-                      <span className="text-xs text-gray-700 font-medium truncate">{item}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Spacer */}
-              <div className="flex-1" />
-
-              {/* Price + CTA */}
-              <div className="border-t border-gray-100 pt-5 mt-2">
-                <div className="flex items-end justify-between gap-4">
-                  <div>
-                    <p className="text-[10px] text-gray-400 uppercase tracking-widest mb-1">Starting from</p>
-                    <p className="text-3xl font-bold text-gray-900 leading-none">
-                      ${room.pricePerNight}
-                      <span className="text-sm text-gray-400 font-normal ml-1">/night</span>
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={onClose}
-                      className="px-4 py-2.5 border border-gray-200 text-gray-600 hover:border-gray-400 hover:text-gray-900 rounded-xl text-sm font-semibold transition-colors"
-                    >
-                      Close
-                    </button>
-                    <Link
-                      to={`/room/${room._id}`}
-                      onClick={() => { onClose(); window.scrollTo(0, 0); }}
-                      className="px-5 py-2.5 bg-gray-900 hover:bg-gray-700 text-white rounded-xl text-sm font-semibold transition-colors flex items-center gap-2"
-                    >
-                      Book Now
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                      </svg>
-                    </Link>
-                  </div>
-                </div>
-              </div>
-
-            </div>
+          <div className="flex sm:flex-col items-center sm:items-end justify-between gap-3 shrink-0">
+            <p className="text-sm text-gray-300">
+              <span className="text-3xl font-bold text-white">${room.pricePerNight}</span> / night
+            </p>
+            <Link
+              to={`/room/${room._id}`}
+              onClick={() => {
+                onClose();
+                window.scrollTo(0, 0);
+              }}
+              className="group inline-flex items-center gap-2 h-12 px-6 rounded-full bg-white text-gray-900 text-[15px] font-semibold hover:bg-gray-100 transition-colors"
+            >
+              Book now
+              <svg className="w-4 h-4 transition-transform group-hover:translate-x-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            </Link>
           </div>
         </div>
       </div>

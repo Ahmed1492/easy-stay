@@ -438,13 +438,13 @@ const MyBookings = () => {
       )}
 
       {/* ── Hero ── */}
-      <div className="bg-gray-900 pt-28 pb-14 px-6 md:px-16 lg:px-24 xl:px-32">
+      <div className="bg-gray-900 pt-28 pb-14 px-6 md:px-16 lg:px-24 xl:px-48">
         <div className="max-w-5xl mx-auto">
           <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-3">
             My Account
           </p>
-          <h1 className="text-4xl md:text-5xl font-bold text-white font-playfair mb-2">
-            My Bookings
+          <h1 className="heading text-5xl md:text-6xl text-white mb-2">
+            My <b>Bookings</b>
           </h1>
           <p className="text-gray-400 text-sm">
             Manage and track all your hotel reservations
@@ -453,7 +453,7 @@ const MyBookings = () => {
       </div>
 
       {/* ── Content ── */}
-      <div className="px-6 md:px-16 lg:px-24 xl:px-32 py-10">
+      <div className="px-6 md:px-16 lg:px-24 xl:px-48 py-10">
         <div className="max-w-5xl mx-auto">
           {/* Filter tabs */}
           <div className="flex items-center gap-1 bg-white border border-gray-200 rounded-2xl p-1.5 mb-8 shadow-sm w-fit">

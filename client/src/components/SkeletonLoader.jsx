@@ -109,7 +109,7 @@ export const PageSkeleton = () => {
   return (
     <div className="min-h-screen">
       <HeroSkeleton />
-      <div className="px-6 md:px-16 lg:px-24 xl:px-32 py-20">
+      <div className="px-6 md:px-16 lg:px-24 xl:px-48 py-20">
         <div className="space-y-4 mb-12">
           <div className="skeleton skeleton-title w-1/3 mx-auto"></div>
           <div className="skeleton skeleton-text w-1/2 mx-auto"></div>
@@ -121,3 +121,86 @@ export const PageSkeleton = () => {
 };
 
 export default CardSkeleton;
+
+// ── Placeholders for the cream page layouts ─────────────────────────────────
+const PAGE_PAD = "px-6 md:px-16 lg:px-24 xl:px-48";
+const Bone = ({ className = "" }) => <div className={`bg-stone-200 animate-pulse ${className}`} />;
+
+const StatsBones = ({ className = "" }) => (
+  <div className={`grid grid-cols-2 md:grid-cols-4 border-b border-stone-300 ${className}`}>
+    {[0, 1, 2, 3].map((i) => (
+      <div key={i} className={`py-5 md:py-6 ${i ? "pl-6" : ""}`}>
+        <Bone className="h-9 w-20 rounded" />
+        <Bone className="mt-3 h-3.5 w-24 rounded" />
+      </div>
+    ))}
+  </div>
+);
+
+// Matches pages/About.jsx
+export const AboutSkeleton = () => (
+  <div className={`min-h-screen bg-[#f6f4ef] ${PAGE_PAD} pt-32 md:pt-36 pb-16`} aria-busy="true">
+    <Bone className="h-3.5 w-56 rounded" />
+    <Bone className="mt-4 h-12 md:h-14 w-2/3 max-w-xl rounded" />
+    <Bone className="mt-5 h-4 w-full max-w-2xl rounded" />
+    <Bone className="mt-2 h-4 w-3/4 max-w-xl rounded" />
+    <div className="mt-8 flex gap-3">
+      <Bone className="h-11 w-40 rounded-full" />
+      <Bone className="h-11 w-28 rounded-full" />
+    </div>
+    <Bone className="mt-14 h-56 md:h-[340px] w-full" />
+    <StatsBones />
+    <div className="mt-16 grid grid-cols-1 md:grid-cols-2 gap-12">
+      {[0, 1].map((i) => (
+        <div key={i}>
+          <Bone className="h-3.5 w-20 rounded" />
+          <Bone className="mt-4 h-4 w-full rounded" />
+          <Bone className="mt-2 h-4 w-5/6 rounded" />
+          <Bone className="mt-2 h-4 w-2/3 rounded" />
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
+// Matches pages/Profile.jsx
+export const ProfileSkeleton = () => (
+  <div className={`min-h-screen bg-[#f6f4ef] ${PAGE_PAD} pt-44 md:pt-52 pb-16`} aria-busy="true">
+    <div className="grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-10 lg:gap-16">
+      <aside>
+        <div className="flex items-center gap-3.5">
+          <Bone className="w-13 h-13 rounded-full" />
+          <div className="flex-1">
+            <Bone className="h-4 w-28 rounded" />
+            <Bone className="mt-2 h-3 w-20 rounded" />
+          </div>
+        </div>
+        <div className="mt-9 border-t border-stone-300">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="py-4 border-b border-stone-300">
+              <Bone className="h-4 w-24 rounded" />
+            </div>
+          ))}
+        </div>
+      </aside>
+      <main>
+        <Bone className="h-3.5 w-28 rounded" />
+        <Bone className="mt-4 h-10 md:h-12 w-2/3 max-w-md rounded" />
+        <StatsBones className="mt-8 border-t" />
+        <Bone className="mt-10 h-8 w-48 rounded" />
+        <div className="mt-5">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="flex items-center gap-5 py-4 border-t border-stone-300">
+              <Bone className="w-[88px] h-16 sm:w-[120px] sm:h-20 rounded-xl" />
+              <div className="flex-1">
+                <Bone className="h-4 w-1/3 rounded" />
+                <Bone className="mt-2 h-3 w-1/4 rounded" />
+              </div>
+              <Bone className="hidden sm:block h-6 w-20 rounded-full" />
+            </div>
+          ))}
+        </div>
+      </main>
+    </div>
+  </div>
+);

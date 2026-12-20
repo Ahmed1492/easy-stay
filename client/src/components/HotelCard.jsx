@@ -1,15 +1,32 @@
-import { assets } from "../assets/assets";
+import { useNavigate } from "react-router-dom";
+
+const iconClass = "w-4 h-4 shrink-0 text-gray-400";
+const iconProps = {
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 1.75,
+  strokeLinecap: "round",
+  strokeLinejoin: "round",
+  "aria-hidden": true,
+};
 
 const HotelCard = ({ room, index, onQuickView }) => {
+  const navigate = useNavigate();
+
+  // Client-side navigation: no full page reload, rooms stay loaded
+  const openDetails = () => {
+    navigate(`/room/${room._id}`);
+    window.scrollTo(0, 0);
+  };
+
   const handleCardClick = (e) => {
     // If quick view is available, prevent default navigation
     if (onQuickView) {
       e.preventDefault();
       onQuickView(room);
     } else {
-      // Otherwise navigate to detail page
-      window.location.href = `/room/${room._id}`;
-      scrollTo(0, 0);
+      openDetails();
     }
   };
 
@@ -24,8 +41,7 @@ const HotelCard = ({ room, index, onQuickView }) => {
   const handleBookNowClick = (e) => {
     e.preventDefault();
     e.stopPropagation();
-    window.location.href = `/room/${room._id}`;
-    scrollTo(0, 0);
+    openDetails();
   };
 
   return (
@@ -35,8 +51,8 @@ const HotelCard = ({ room, index, onQuickView }) => {
     >
       {/* Image Container with Overlay */}
       <div className="relative overflow-hidden rounded-t-2xl">
-      
-        
+
+
         {/* Discount Badge */}
         {/* <span className="absolute bg-green-500 px-3 py-1 rounded-full text-white top-4 right-4 text-xs font-bold z-10 shadow-lg">
           -20%
@@ -47,14 +63,14 @@ const HotelCard = ({ room, index, onQuickView }) => {
           src={room.images[0]}
           alt={room?.hotel?.name}
         />
-        
+
         {/* Gradient Overlay */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-        
+
         {/* Quick View Button */}
         {onQuickView && (
           <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-500">
-            <button 
+            <button
               onClick={handleQuickViewClick}
               className="bg-white text-gray-800 px-6 py-2 rounded-full font-semibold shadow-lg transform translate-y-4 group-hover:translate-y-0 transition-all duration-500 hover:bg-gray-100"
             >
@@ -71,37 +87,49 @@ const HotelCard = ({ room, index, onQuickView }) => {
           <h3 className="font-playfair text-xl font-bold text-gray-800 group-hover:text-gray-900 transition-colors line-clamp-1">
             {room?.hotel?.name}
           </h3>
-          <div className="flex items-center gap-1 bg-yellow-50 px-2 py-1 rounded-lg flex-shrink-0">
-            <img className="w-4" src={assets.starIconFilled} alt="rating" />
-            <span className="text-gray-800 font-semibold text-sm">4.5</span>
+          <div className="flex items-center gap-1 shrink-0 pt-1 text-sm text-gray-700">
+            <svg className="w-3.5 h-3.5 text-gray-900" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8L12 2.5z" />
+            </svg>
+            <span className="font-medium">4.5</span>
           </div>
         </div>
 
         {/* Location */}
-        <div className="flex items-center gap-2 text-gray-500 text-sm">
-          <svg className="w-4 h-4 text-gray-600 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-            <path fillRule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clipRule="evenodd" />
+        <div className="flex items-center gap-1.5 text-gray-500 text-sm">
+          <svg className={iconClass} {...iconProps}>
+            <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z" />
+            <circle cx="12" cy="10" r="3" />
           </svg>
           <p className="line-clamp-1">{room?.hotel?.address}</p>
         </div>
 
         {/* Amenities */}
-        <div className="flex items-center gap-3 text-xs text-gray-600">
-          <div className="flex items-center gap-1">
-            <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-              <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z" />
+        <div className="flex items-center gap-4 text-xs text-gray-500">
+          <div className="flex items-center gap-1.5">
+            <svg className={iconClass} {...iconProps}>
+              <path d="M2 4v16" />
+              <path d="M2 8h18a2 2 0 0 1 2 2v10" />
+              <path d="M2 17h20" />
+              <path d="M6 8v9" />
             </svg>
             <span>2 Beds</span>
           </div>
-          <div className="flex items-center gap-1">
-            <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-              <path d="M9 6a3 3 0 11-6 0 3 3 0 016 0zM17 6a3 3 0 11-6 0 3 3 0 016 0zM12.93 17c.046-.327.07-.66.07-1a6.97 6.97 0 00-1.5-4.33A5 5 0 0119 16v1h-6.07zM6 11a5 5 0 015 5v1H1v-1a5 5 0 015-5z" />
+          <div className="flex items-center gap-1.5">
+            <svg className={iconClass} {...iconProps}>
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
             </svg>
             <span>4 Guests</span>
           </div>
-          <div className="flex items-center gap-1">
-            <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-              <path fillRule="evenodd" d="M3 3a1 1 0 000 2v8a2 2 0 002 2h2.586l-1.293 1.293a1 1 0 101.414 1.414L10 15.414l2.293 2.293a1 1 0 001.414-1.414L12.414 15H15a2 2 0 002-2V5a1 1 0 100-2H3zm11.707 4.707a1 1 0 00-1.414-1.414L10 9.586 8.707 8.293a1 1 0 00-1.414 0l-2 2a1 1 0 101.414 1.414L8 10.414l1.293 1.293a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+          <div className="flex items-center gap-1.5">
+            <svg className={iconClass} {...iconProps}>
+              <path d="M5 12.55a11 11 0 0 1 14.08 0" />
+              <path d="M1.42 9a16 16 0 0 1 21.16 0" />
+              <path d="M8.53 16.11a6 6 0 0 1 6.95 0" />
+              <path d="M12 20h.01" />
             </svg>
             <span>WiFi</span>
           </div>
@@ -121,7 +149,7 @@ const HotelCard = ({ room, index, onQuickView }) => {
               <span className="text-sm">/night</span>
             </p>
           </div>
-          <button 
+          <button
             onClick={handleBookNowClick}
             className="group/btn bg-gray-900 hover:bg-gray-800 text-white text-sm px-6 py-2.5 rounded-xl font-semibold transition-all duration-300 flex items-center gap-2 hover:shadow-lg hover:scale-105"
           >

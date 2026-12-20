@@ -3,6 +3,8 @@ import { useAppContext } from "../context/AppContext";
 import { assets } from "../assets/assets";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
+import { useClerk } from "@clerk/clerk-react";
+import { ProfileSkeleton } from "../components/SkeletonLoader";
 
 // ── SVG icon set ─────────────────────────────────────────────────────────────
 const Ic = {
@@ -28,14 +30,74 @@ const Ic = {
 
 const fmt = (d) => new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
-const statusCfg = {
-  confirmed: { dot: "bg-green-500", text: "text-green-700", bg: "bg-green-50", border: "border-green-200" },
-  pending:   { dot: "bg-amber-500", text: "text-amber-700", bg: "bg-amber-50", border: "border-amber-200" },
-  cancelled: { dot: "bg-red-400",   text: "text-red-600",   bg: "bg-red-50",   border: "border-red-200"   },
+const statusStyle = {
+  confirmed: "bg-stone-900 text-white",
+  pending: "bg-stone-200 text-stone-700",
+  cancelled: "border border-red-200 text-red-600",
 };
+
+const StatusBadge = ({ status }) => (
+  <span className={`px-2.5 py-1 rounded-full text-xs font-medium capitalize whitespace-nowrap ${statusStyle[status] || statusStyle.pending}`}>
+    {status}
+  </span>
+);
+
+const SectionTitle = ({ thin, bold, action }) => (
+  <div className="flex items-end justify-between gap-4">
+    <h2 className="heading text-2xl md:text-3xl">
+      {thin} <b>{bold}</b>
+    </h2>
+    {action}
+  </div>
+);
+
+const BookingRow = ({ b, currency }) => (
+  <div className="grid grid-cols-[88px_1fr] sm:grid-cols-[120px_1fr_auto_auto] gap-x-5 gap-y-3 items-center py-4 border-t border-stone-300">
+    <div className="w-[88px] h-16 sm:w-[120px] sm:h-20 rounded-xl overflow-hidden bg-stone-200 row-span-2 sm:row-span-1">
+      {b.room?.images?.[0] && <img src={b.room.images[0]} alt="" className="w-full h-full object-cover" />}
+    </div>
+    <div className="min-w-0">
+      <p className="text-[17px] font-semibold truncate">{b.hotel?.name || "Hotel"}</p>
+      <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-stone-600">
+        {b.hotel?.city && <span>{b.hotel.city}</span>}
+        <span className="flex items-center gap-1.5">
+          {Ic.calendar}
+          {fmt(b.checkInDate || b.createdAt)}
+        </span>
+        {b.guests && (
+          <span className="flex items-center gap-1.5">
+            {Ic.guests}
+            {b.guests}
+          </span>
+        )}
+      </div>
+    </div>
+    <div className="flex sm:contents items-center gap-4">
+      <StatusBadge status={b.status} />
+      <p className="text-[17px] font-semibold sm:w-24 sm:text-right">
+        {currency}
+        {b.totalPrice}
+      </p>
+    </div>
+  </div>
+);
+
+const EmptyState = ({ title, sub, onClick, label }) => (
+  <div className="py-12 border-t border-stone-300">
+    <p className="font-semibold">{title}</p>
+    <p className="mt-1 text-sm text-stone-600">{sub}</p>
+    <button
+      onClick={onClick}
+      className="mt-5 px-5 py-2.5 rounded-full bg-stone-900 text-white text-sm font-medium hover:bg-stone-700 transition-colors"
+    >
+      {label}
+    </button>
+  </div>
+);
 
 const Profile = () => {
   const { user, backEndUrl, getToken, currency, isOwner } = useAppContext();
+  const { signOut } = useClerk();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("overview");
   const [loading, setLoading] = useState(true);
@@ -64,331 +126,282 @@ const Profile = () => {
   // ── not signed in ──
   if (!user) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-12 text-center max-w-sm w-full">
-          <div className="w-16 h-16 bg-gray-100 rounded-2xl flex items-center justify-center mx-auto mb-5 text-gray-400">
-            {Ic.user}
-          </div>
-          <h2 className="text-xl font-bold text-gray-900 mb-2">Sign in required</h2>
-          <p className="text-gray-400 text-sm mb-6">You need to be logged in to view your profile.</p>
-          <button onClick={() => navigate("/")} className="px-6 py-2.5 bg-gray-900 text-white rounded-xl text-sm font-semibold hover:bg-gray-700 transition-colors">
-            Go to Home
+      <div className="min-h-screen bg-[#f6f4ef] text-stone-900 flex items-center px-6 md:px-16 lg:px-24 xl:px-48">
+        <div className="max-w-md">
+          <h1 className="heading text-3xl md:text-4xl">
+            Sign in <b>required</b>
+          </h1>
+          <p className="mt-3 text-stone-600">You need to be logged in to view your profile.</p>
+          <button
+            onClick={() => navigate("/")}
+            className="mt-6 px-6 py-3 rounded-full bg-stone-900 text-white text-sm font-medium hover:bg-stone-700 transition-colors"
+          >
+            Go to home
           </button>
         </div>
       </div>
     );
   }
 
+  if (loading) return <ProfileSkeleton />;
+
+  const fullName = user?.fullName || `${user?.firstName || ""} ${user?.lastName || ""}`.trim();
+  const firstName = user?.firstName || fullName.split(" ")[0] || "there";
+  const memberSince = user?.createdAt ? new Date(user.createdAt).getFullYear() : null;
+
   const tabs = [
-    { id: "overview", label: "Overview",  icon: Ic.user     },
-    { id: "bookings", label: "Bookings",  icon: Ic.booking  },
-    { id: "settings", label: "Settings",  icon: Ic.settings },
+    { id: "overview", label: "Overview", icon: Ic.user },
+    { id: "bookings", label: "Bookings", icon: Ic.booking },
+    { id: "settings", label: "Settings", icon: Ic.settings },
   ];
 
   const stats = [
-    { label: "Total Bookings",  value: userStats.totalBookings,                           icon: Ic.hotel  },
-    { label: "Pending",         value: userStats.pendingBookings,                          icon: Ic.plane  },
-    { label: "Completed",       value: userStats.completedBookings,                        icon: Ic.check  },
-    { label: "Total Spent",     value: `${currency}${userStats.totalSpent.toLocaleString()}`, icon: Ic.money  },
+    { label: "Total bookings", value: userStats.totalBookings },
+    { label: "Pending", value: userStats.pendingBookings },
+    { label: "Completed", value: userStats.completedBookings },
+    { label: "Total spent", value: `${currency}${userStats.totalSpent.toLocaleString()}` },
   ];
 
   const quickActions = [
-    { label: "Search Hotels",  sub: "Find your next perfect stay",  icon: Ic.search, action: () => navigate("/search")          },
-    { label: "My Bookings",    sub: "View all reservations",        icon: Ic.booking, action: () => setActiveTab("bookings")    },
-    { label: "Experiences",    sub: "Discover activities",          icon: Ic.star,   action: () => navigate("/experience")      },
+    { label: "Search hotels", sub: "Find your next perfect stay", icon: Ic.search, action: () => navigate("/search") },
+    { label: "My bookings", sub: "View all reservations", icon: Ic.booking, action: () => setActiveTab("bookings") },
+    { label: "Experiences", sub: "Discover activities", icon: Ic.star, action: () => navigate("/experience") },
   ];
 
+  const navItem = (active) =>
+    `w-full flex items-center gap-3 py-3.5 border-b border-stone-300 text-[15px] text-left transition-colors ${
+      active ? "text-stone-900 font-semibold" : "text-stone-600 hover:text-stone-900"
+    }`;
+
   return (
-    <div className="min-h-screen bg-gray-50">
-
-      {/* ── Hero ── */}
-      <div className="bg-gray-900 pt-28 pb-16 px-6 md:px-16 lg:px-24 xl:px-32 relative overflow-hidden">
-        <div className="absolute inset-0 opacity-5 pointer-events-none">
-          <div className="absolute top-10 right-10 w-72 h-72 rounded-full bg-white blur-3xl" />
-          <div className="absolute bottom-0 left-0 w-56 h-56 rounded-full bg-white blur-3xl" />
-        </div>
-        <div className="relative max-w-5xl mx-auto flex flex-col sm:flex-row items-center sm:items-end gap-6">
-          {/* Avatar */}
-          <div className="relative flex-shrink-0">
-            <div className="w-24 h-24 rounded-2xl overflow-hidden border-2 border-white/20 shadow-xl">
-              <img src={user?.imageUrl || assets.userIcon} alt={user?.fullName} className="w-full h-full object-cover" />
-            </div>
-            {isOwner && (
-              <div className="absolute -bottom-2 -right-2 bg-white text-gray-900 flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-bold shadow-lg">
-                {Ic.crown} Owner
-              </div>
-            )}
-          </div>
-
-          {/* Info */}
-          <div className="flex-1 text-center sm:text-left">
-            <h1 className="text-3xl md:text-4xl font-bold text-white font-playfair leading-tight mb-1">
-              {user?.fullName || `${user?.firstName} ${user?.lastName}`}
-            </h1>
-            <div className="flex flex-wrap items-center gap-3 justify-center sm:justify-start mt-2">
-              <span className="flex items-center gap-1.5 text-gray-400 text-sm">
-                {Ic.mail}
-                {user?.primaryEmailAddress?.emailAddress}
-              </span>
-              <span className="text-gray-600 text-xs">·</span>
-              <span className="text-gray-400 text-xs">
-                Member since {new Date(user?.createdAt).getFullYear()}
-              </span>
+    <div className="min-h-screen bg-[#f6f4ef] text-stone-900 pt-44 md:pt-52 pb-24 px-6 md:px-16 lg:px-24 xl:px-48">
+      <div className="grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-10 lg:gap-16">
+        {/* ── Sidebar ── */}
+        <aside className="lg:sticky lg:top-28 h-max">
+          <div className="flex items-center gap-3.5">
+            <img
+              src={user?.imageUrl || assets.userIcon}
+              alt={fullName}
+              className="w-13 h-13 rounded-full object-cover bg-stone-300"
+            />
+            <div className="min-w-0">
+              <p className="font-semibold truncate">{fullName}</p>
+              <p className="text-[13px] text-stone-500">
+                {isOwner ? "Hotel owner" : "Guest"}
+                {memberSince && ` · since ${memberSince}`}
+              </p>
             </div>
           </div>
 
-          {/* Owner CTA */}
-          {isOwner && (
-            <button
-              onClick={() => navigate("/owner")}
-              className="flex-shrink-0 flex items-center gap-2 px-5 py-2.5 bg-white text-gray-900 rounded-xl text-sm font-semibold hover:bg-gray-100 transition-colors"
-            >
-              Dashboard {Ic.arrow}
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* ── Main ── */}
-      <div className="px-6 md:px-16 lg:px-24 xl:px-32 py-10">
-        <div className="max-w-5xl mx-auto">
-
-          {/* Stats row */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-            {stats.map((s) => (
-              <div key={s.label} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 flex items-center gap-4">
-                <div className="w-10 h-10 bg-gray-100 rounded-xl flex items-center justify-center text-gray-600 flex-shrink-0">
-                  {s.icon}
-                </div>
-                <div>
-                  <p className="text-xl font-bold text-gray-900 leading-none">{s.value}</p>
-                  <p className="text-xs text-gray-400 mt-0.5">{s.label}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Tabs */}
-          <div className="flex items-center gap-1 bg-white border border-gray-200 rounded-2xl p-1.5 mb-6 shadow-sm w-fit">
+          <nav className="mt-9 border-t border-stone-300 grid grid-cols-3 lg:grid-cols-1 gap-x-4">
             {tabs.map((t) => (
               <button
                 key={t.id}
                 onClick={() => setActiveTab(t.id)}
-                className={`flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-semibold transition-colors ${
-                  activeTab === t.id ? "bg-gray-900 text-white shadow-sm" : "text-gray-500 hover:text-gray-900"
-                }`}
+                aria-current={activeTab === t.id ? "page" : undefined}
+                className={navItem(activeTab === t.id)}
               >
-                <span className={activeTab === t.id ? "text-white" : "text-gray-400"}>{t.icon}</span>
+                {t.icon}
                 {t.label}
               </button>
+            ))}
+            {isOwner && (
+              <button onClick={() => navigate("/owner")} className={navItem(false)}>
+                {Ic.hotel}
+                Owner dashboard
+              </button>
+            )}
+            <button onClick={() => signOut(() => navigate("/"))} className={`${navItem(false)} hidden lg:flex`}>
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3M10 17l5-5-5-5M15 12H4" />
+              </svg>
+              Sign out
+            </button>
+          </nav>
+        </aside>
+
+        {/* ── Main ── */}
+        <main className="min-w-0">
+          <p className="text-xs sm:text-[13px] tracking-[0.22em] uppercase text-stone-600">Your account</p>
+          <h1 className="mt-3 heading text-3xl md:text-4xl">
+            Welcome back, <b>{firstName}</b>
+          </h1>
+
+          {/* Stats */}
+          <div className="mt-8 grid grid-cols-2 md:grid-cols-4 border-y border-stone-300">
+            {stats.map((s, i) => (
+              <div
+                key={s.label}
+                className={`py-5 ${i % 2 ? "pl-6 border-l border-stone-300" : ""} ${
+                  i === 2 ? "md:pl-6 md:border-l md:border-stone-300" : ""
+                } ${i > 1 ? "border-t md:border-t-0 border-stone-300" : ""}`}
+              >
+                <p className="heading text-3xl md:text-4xl">{s.value}</p>
+                <p className="mt-1.5 text-sm text-stone-600">{s.label}</p>
+              </div>
             ))}
           </div>
 
           {/* ── Overview ── */}
           {activeTab === "overview" && (
-            <div className="space-y-6">
-              {/* Quick actions */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                {quickActions.map((a) => (
-                  <button
-                    key={a.label}
-                    onClick={a.action}
-                    className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 text-left hover:border-gray-300 hover:shadow-md transition-all group"
-                  >
-                    <div className="w-10 h-10 bg-gray-100 group-hover:bg-gray-900 rounded-xl flex items-center justify-center text-gray-600 group-hover:text-white transition-colors mb-4">
-                      {a.icon}
-                    </div>
-                    <p className="font-bold text-gray-900 text-sm mb-0.5">{a.label}</p>
-                    <p className="text-xs text-gray-400">{a.sub}</p>
-                  </button>
-                ))}
+            <div className="animate-fade-in">
+              <div className="mt-10">
+                <SectionTitle
+                  thin="Recent"
+                  bold="bookings"
+                  action={
+                    <button
+                      onClick={() => setActiveTab("bookings")}
+                      className="inline-flex items-center gap-2 pb-0.5 border-b border-stone-900 text-[15px] font-medium"
+                    >
+                      All bookings {Ic.arrow}
+                    </button>
+                  }
+                />
+                <div className="mt-5">
+                  {recentBookings.length > 0 ? (
+                    recentBookings.slice(0, 3).map((b, i) => <BookingRow key={b._id || i} b={b} currency={currency} />)
+                  ) : (
+                    <EmptyState
+                      title="No recent activity"
+                      sub="Your bookings will show up here."
+                      onClick={() => navigate("/search")}
+                      label="Start exploring"
+                    />
+                  )}
+                </div>
               </div>
 
-              {/* Recent activity */}
-              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-                <h3 className="font-bold text-gray-900 mb-4">Recent Activity</h3>
-                {recentBookings.length > 0 ? (
-                  <div className="space-y-3">
-                    {recentBookings.slice(0, 3).map((b, i) => {
-                      const cfg = statusCfg[b.status] || statusCfg.pending;
-                      return (
-                        <div key={i} className="flex items-center gap-3 p-3 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors">
-                          <div className="w-9 h-9 bg-gray-200 rounded-xl flex items-center justify-center text-gray-600 flex-shrink-0">
-                            {Ic.calendar}
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-sm font-semibold text-gray-900 truncate">
-                              {b.hotel?.name || "Hotel Booking"}
-                            </p>
-                            <p className="text-xs text-gray-400">{fmt(b.createdAt)}</p>
-                          </div>
-                          <span className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border ${cfg.bg} ${cfg.text} ${cfg.border}`}>
-                            <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`} />
-                            {b.status}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div className="text-center py-10">
-                    <div className="w-12 h-12 bg-gray-100 rounded-2xl flex items-center justify-center mx-auto mb-3 text-gray-300">
-                      {Ic.hotel}
-                    </div>
-                    <p className="text-sm text-gray-400 mb-4">No recent activity</p>
-                    <button onClick={() => navigate("/search")} className="px-5 py-2 bg-gray-900 text-white rounded-xl text-xs font-semibold hover:bg-gray-700 transition-colors">
-                      Start Exploring
+              <div className="mt-10">
+                <SectionTitle thin="Quick" bold="actions" />
+                <div className="mt-5 grid grid-cols-1 md:grid-cols-3 gap-x-7">
+                  {quickActions.map((a) => (
+                    <button
+                      key={a.label}
+                      onClick={a.action}
+                      className="group flex items-center gap-3 py-4 border-t border-stone-300 text-left"
+                    >
+                      <span className="text-stone-500 group-hover:text-stone-900 transition-colors">{a.icon}</span>
+                      <span className="flex-1">
+                        <span className="block font-semibold">{a.label}</span>
+                        <span className="block text-[13px] text-stone-600">{a.sub}</span>
+                      </span>
+                      <span className="text-stone-400 group-hover:text-stone-900 group-hover:translate-x-0.5 transition-all">
+                        {Ic.arrow}
+                      </span>
                     </button>
-                  </div>
-                )}
+                  ))}
+                </div>
               </div>
             </div>
           )}
 
           {/* ── Bookings ── */}
           {activeTab === "bookings" && (
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-              <div className="flex items-center justify-between mb-5">
-                <h3 className="font-bold text-gray-900">Recent Bookings</h3>
-                <button onClick={() => navigate("/my-bookings")} className="flex items-center gap-1.5 text-xs font-semibold text-gray-500 hover:text-gray-900 transition-colors">
-                  View all {Ic.arrow}
-                </button>
-              </div>
-
-              {recentBookings.length > 0 ? (
-                <div className="space-y-3">
-                  {recentBookings.map((b, i) => {
-                    const cfg = statusCfg[b.status] || statusCfg.pending;
-                    return (
-                      <div key={i} className="flex items-center gap-4 p-4 border border-gray-100 rounded-2xl hover:border-gray-200 hover:shadow-sm transition-all">
-                        {/* Image */}
-                        <div className="w-16 h-14 rounded-xl overflow-hidden flex-shrink-0 bg-gray-100">
-                          {b.room?.images?.[0] && <img src={b.room.images[0]} alt="" className="w-full h-full object-cover" />}
-                        </div>
-                        {/* Info */}
-                        <div className="flex-1 min-w-0">
-                          <p className="font-bold text-gray-900 text-sm truncate">{b.hotel?.name || "Hotel"}</p>
-                          <div className="flex items-center gap-3 mt-1">
-                            <span className="flex items-center gap-1 text-xs text-gray-400">
-                              {Ic.calendar}
-                              {fmt(b.checkInDate)}
-                            </span>
-                            <span className="flex items-center gap-1 text-xs text-gray-400">
-                              {Ic.guests}
-                              {b.guests}
-                            </span>
-                          </div>
-                        </div>
-                        {/* Price + status */}
-                        <div className="text-right flex-shrink-0">
-                          <p className="font-bold text-gray-900 text-sm">{currency}{b.totalPrice}</p>
-                          <span className={`inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${cfg.bg} ${cfg.text} ${cfg.border}`}>
-                            <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`} />
-                            {b.status}
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="text-center py-12">
-                  <div className="w-12 h-12 bg-gray-100 rounded-2xl flex items-center justify-center mx-auto mb-3 text-gray-300">
-                    {Ic.booking}
-                  </div>
-                  <p className="text-sm font-semibold text-gray-900 mb-1">No bookings yet</p>
-                  <p className="text-xs text-gray-400 mb-5">Start your journey by booking your first stay</p>
-                  <button onClick={() => navigate("/search")} className="px-6 py-2.5 bg-gray-900 text-white rounded-xl text-sm font-semibold hover:bg-gray-700 transition-colors">
-                    Explore Hotels
+            <div className="mt-10 animate-fade-in">
+              <SectionTitle
+                thin="Your"
+                bold="bookings"
+                action={
+                  <button
+                    onClick={() => navigate("/my-bookings")}
+                    className="inline-flex items-center gap-2 pb-0.5 border-b border-stone-900 text-[15px] font-medium"
+                  >
+                    View all {Ic.arrow}
                   </button>
-                </div>
-              )}
+                }
+              />
+              <div className="mt-5">
+                {recentBookings.length > 0 ? (
+                  recentBookings.map((b, i) => <BookingRow key={b._id || i} b={b} currency={currency} />)
+                ) : (
+                  <EmptyState
+                    title="No bookings yet"
+                    sub="Start your journey by booking your first stay."
+                    onClick={() => navigate("/search")}
+                    label="Explore hotels"
+                  />
+                )}
+              </div>
             </div>
           )}
 
           {/* ── Settings ── */}
           {activeTab === "settings" && (
-            <div className="space-y-4">
-
-              {/* Personal info */}
-              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-                <h3 className="font-bold text-gray-900 mb-4">Personal Information</h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="mt-10 space-y-10 animate-fade-in">
+              <div>
+                <SectionTitle thin="Personal" bold="information" />
+                <dl className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-x-7">
                   {[
-                    { label: "Full Name",     value: user?.fullName || "" },
-                    { label: "Email",         value: user?.primaryEmailAddress?.emailAddress || "" },
-                    { label: "Username",      value: user?.username || "" },
-                    { label: "Account Type",  value: isOwner ? "Hotel Owner" : "Guest" },
+                    { label: "Full name", value: fullName },
+                    { label: "Email", value: user?.primaryEmailAddress?.emailAddress || "" },
+                    { label: "Username", value: user?.username || "—" },
+                    { label: "Account type", value: isOwner ? "Hotel owner" : "Guest" },
                   ].map((f) => (
-                    <div key={f.label}>
-                      <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1.5">{f.label}</label>
-                      <input
-                        type="text"
-                        value={f.value}
-                        disabled
-                        className="w-full px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl text-sm text-gray-700 outline-none"
-                      />
+                    <div key={f.label} className="py-4 border-t border-stone-300">
+                      <dt className="text-xs tracking-[0.18em] uppercase text-stone-500">{f.label}</dt>
+                      <dd className="mt-1.5 truncate">{f.value}</dd>
                     </div>
                   ))}
-                </div>
-                <p className="mt-4 text-xs text-gray-400">To update your info, visit your Clerk account settings.</p>
+                </dl>
+                <p className="mt-3 text-[13px] text-stone-500">To update your info, visit your Clerk account settings.</p>
               </div>
 
-              {/* Notifications */}
-              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-                <h3 className="font-bold text-gray-900 mb-4">Notifications</h3>
-                <div className="space-y-3">
+              <div>
+                <SectionTitle thin="Notification" bold="settings" />
+                <div className="mt-5">
                   {[
-                    { label: "Email Notifications", sub: "Booking confirmations and updates", defaultOn: true  },
-                    { label: "Promotional Emails",  sub: "Special offers and deals",          defaultOn: false },
+                    { label: "Email notifications", sub: "Booking confirmations and updates", defaultOn: true },
+                    { label: "Promotional emails", sub: "Special offers and deals", defaultOn: false },
                   ].map((pref) => (
-                    <div key={pref.label} className="flex items-center justify-between p-4 bg-gray-50 rounded-xl">
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 bg-white border border-gray-200 rounded-lg flex items-center justify-center text-gray-500">
-                          {pref.defaultOn ? Ic.bell : Ic.tag}
-                        </div>
-                        <div>
-                          <p className="text-sm font-semibold text-gray-900">{pref.label}</p>
-                          <p className="text-xs text-gray-400">{pref.sub}</p>
-                        </div>
-                      </div>
-                      <label className="relative inline-flex items-center cursor-pointer">
+                    <label
+                      key={pref.label}
+                      className="flex items-center justify-between gap-4 py-4 border-t border-stone-300 cursor-pointer"
+                    >
+                      <span>
+                        <span className="block font-semibold">{pref.label}</span>
+                        <span className="block text-[13px] text-stone-600">{pref.sub}</span>
+                      </span>
+                      <span className="relative inline-flex shrink-0">
                         <input type="checkbox" className="sr-only peer" defaultChecked={pref.defaultOn} />
-                        <div className="w-10 h-5 bg-gray-200 rounded-full peer peer-checked:bg-gray-900 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5" />
-                      </label>
-                    </div>
+                        <span className="w-10 h-6 rounded-full bg-stone-300 peer-checked:bg-stone-900 transition-colors after:content-[''] after:absolute after:top-[3px] after:left-[3px] after:w-[18px] after:h-[18px] after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-4" />
+                      </span>
+                    </label>
                   ))}
                 </div>
               </div>
 
-              {/* Account actions */}
-              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-                <h3 className="font-bold text-gray-900 mb-4">Account Actions</h3>
-                <div className="space-y-2">
+              <div>
+                <SectionTitle thin="Account" bold="actions" />
+                <div className="mt-5">
                   {!isOwner && (
                     <button
                       onClick={() => navigate("/owner")}
-                      className="w-full flex items-center justify-between px-4 py-3 bg-gray-900 hover:bg-gray-700 text-white rounded-xl text-sm font-semibold transition-colors"
+                      className="w-full flex items-center justify-between gap-3 py-4 border-t border-stone-300 font-semibold text-left hover:text-stone-600 transition-colors"
                     >
-                      <span className="flex items-center gap-2">{Ic.hotel} Become a Hotel Owner</span>
+                      <span className="flex items-center gap-3">{Ic.hotel} Become a hotel owner</span>
                       {Ic.arrow}
                     </button>
                   )}
-                  <button className="w-full flex items-center justify-between px-4 py-3 bg-gray-50 hover:bg-gray-100 text-gray-700 rounded-xl text-sm font-semibold transition-colors border border-gray-100">
-                    <span className="flex items-center gap-2">{Ic.download} Download My Data</span>
+                  <button className="w-full flex items-center justify-between gap-3 py-4 border-t border-stone-300 text-left text-stone-700 hover:text-stone-900 transition-colors">
+                    <span className="flex items-center gap-3">{Ic.download} Download my data</span>
                     {Ic.arrow}
                   </button>
-                  <button className="w-full flex items-center justify-between px-4 py-3 bg-red-50 hover:bg-red-100 text-red-600 rounded-xl text-sm font-semibold transition-colors border border-red-100">
-                    <span className="flex items-center gap-2">{Ic.trash} Delete Account</span>
+                  <button className="w-full flex items-center justify-between gap-3 py-4 border-y border-stone-300 text-left text-red-600 hover:text-red-700 transition-colors">
+                    <span className="flex items-center gap-3">{Ic.trash} Delete account</span>
                     {Ic.arrow}
+                  </button>
+                  <button
+                    onClick={() => signOut(() => navigate("/"))}
+                    className="lg:hidden w-full flex items-center justify-between gap-3 py-4 border-b border-stone-300 text-left text-stone-700"
+                  >
+                    Sign out {Ic.arrow}
                   </button>
                 </div>
               </div>
-
             </div>
           )}
-
-        </div>
+        </main>
       </div>
     </div>
   );
