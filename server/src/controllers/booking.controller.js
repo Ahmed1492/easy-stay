@@ -52,6 +52,12 @@ export const checkAvailabilityApi = async (req, res) => {
   try {
 
     const { checkInDate, checkOutDate, room } = req.body;
+    if (!room || !checkInDate || !checkOutDate) {
+      return res.json({ success: false, message: "Please choose check-in and check-out dates" });
+    }
+    if (new Date(checkOutDate) <= new Date(checkInDate)) {
+      return res.json({ success: false, message: "Check-out must be after check-in" });
+    }
     const checkIn = new Date(checkInDate).toISOString().split('T')[0];
     const checkOut = new Date(checkOutDate).toISOString().split('T')[0];
     const isAvailable = await checkAvailability({ checkInDate, checkOutDate, room, userId: req.user?._id });
@@ -199,10 +205,10 @@ export const getHotelBookins = async (req, res) => {
       .sort({ createdAt: -1 });
 
     const totalBookings = bookings.length;
-    const totalRevenue = bookings.reduce(
-      (acc, booking) => acc + booking.totalPrice,
-      0
-    );
+    // Only money actually received: Stripe-verified bookings are "confirmed"
+    const totalRevenue = bookings
+      .filter((booking) => booking.status === "confirmed")
+      .reduce((acc, booking) => acc + booking.totalPrice, 0);
 
     return res.json({
       success: true,
@@ -231,6 +237,10 @@ export const verifyStripePayment = async (req, res) => {
 
     const booking = await Booking.findById(bookingId);
     if (!booking) return res.json({ success: false, message: "Booking not found" });
+    // Only the guest who made the booking may pay for or confirm it
+    if (booking.user !== req.user._id) {
+      return res.status(403).json({ success: false, message: "Not your booking" });
+    }
 
     // Already confirmed — nothing to do
     if (booking.status === "confirmed" && booking.isPaid) {
@@ -239,14 +249,18 @@ export const verifyStripePayment = async (req, res) => {
 
     // Ask Stripe directly for the session status
     const stripeInstance = new stripe(process.env.STRIPE_SECRET_KEY);
-    const sessions = await stripeInstance.checkout.sessions.list({
-      limit: 10,
-    });
-
-    // Find the session whose metadata.bookingId matches
-    const session = sessions.data.find(
-      (s) => s.metadata?.bookingId === bookingId && s.payment_status === "paid"
-    );
+    let session;
+    if (booking.stripeSessionId) {
+      // Fetch this booking's own checkout session
+      const own = await stripeInstance.checkout.sessions.retrieve(booking.stripeSessionId);
+      if (own.metadata?.bookingId === bookingId && own.payment_status === "paid") session = own;
+    } else {
+      // Bookings made before stripeSessionId was saved: search recent sessions
+      const sessions = await stripeInstance.checkout.sessions.list({ limit: 100 });
+      session = sessions.data.find(
+        (s) => s.metadata?.bookingId === bookingId && s.payment_status === "paid"
+      );
+    }
 
     if (!session) {
       console.log("No paid Stripe session found for bookingId:", bookingId);
@@ -277,6 +291,13 @@ export const striptePayment = async (req, res) => {
     const booking = await Booking.findById(bookingId);
     if (!booking) {
       return res.status(404).json({ success: false, message: "Booking not found" });
+    }
+    // Only the guest who made the booking may pay for or confirm it
+    if (booking.user !== req.user._id) {
+      return res.status(403).json({ success: false, message: "Not your booking" });
+    }
+    if (new Date(booking.checkOutDate) <= new Date()) {
+      return res.json({ success: false, message: "This stay has already ended" });
     }
 
     if (booking.isPaid || booking.status === "confirmed") {
@@ -341,6 +362,9 @@ export const striptePayment = async (req, res) => {
       expires_at: Math.floor(Date.now() / 1000) + STRIPE_SESSION_MINUTES * 60,
     });
     console.log('bookingId 3', bookingId);
+
+    // Remember the session so verify-payment can look it up directly
+    await Booking.findByIdAndUpdate(booking._id, { stripeSessionId: session.id });
 
     return res.json({ success: true, url: session.url });
 

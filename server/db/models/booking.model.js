@@ -13,6 +13,8 @@ const bookingSchema = new mongoose.Schema({
   isPaid: { type: Boolean, default: false },
   // unpaid Stripe checkouts only block the room until this time
   holdExpiresAt: { type: Date },
+  // the latest Stripe checkout session for this booking, used to confirm payment
+  stripeSessionId: { type: String },
 
 
 }, { timestamps: true });

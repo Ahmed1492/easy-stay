@@ -7,14 +7,12 @@ const RoomCheckAvailabiltiy = ({ bookingData, setBookingData, isAvailable, setIs
   const { backEndUrl, getToken, navigate, user } = useAppContext();
   const [loading, setLoading] = useState(false);
 
+  // 0 or less when the dates are missing, the same day or reversed: then no total is shown
   const nights =
     bookingData.checkInDate && bookingData.checkOutDate
-      ? Math.max(
-          1,
-          Math.round(
-            (new Date(bookingData.checkOutDate) - new Date(bookingData.checkInDate)) /
-              (1000 * 60 * 60 * 24)
-          )
+      ? Math.round(
+          (new Date(bookingData.checkOutDate) - new Date(bookingData.checkInDate)) /
+            (1000 * 60 * 60 * 24)
         )
       : 0;
 
@@ -23,6 +21,9 @@ const RoomCheckAvailabiltiy = ({ bookingData, setBookingData, isAvailable, setIs
   const handleCheckAvailability = async () => {
     if (!bookingData.checkInDate || !bookingData.checkOutDate || bookingData.guests < 1) {
       return toast.error("Please fill in all fields");
+    }
+    if (new Date(bookingData.checkOutDate) <= new Date(bookingData.checkInDate)) {
+      return toast.error("Check-out must be after check-in");
     }
     try {
       setLoading(true);
@@ -42,6 +43,8 @@ const RoomCheckAvailabiltiy = ({ bookingData, setBookingData, isAvailable, setIs
         } else {
           toast.error("Room is already booked for these dates");
         }
+      } else {
+        toast.error(res.data.message || "Could not check availability");
       }
     } catch (err) {
       toast.error(err.message);

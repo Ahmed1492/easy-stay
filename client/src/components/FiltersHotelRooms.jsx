@@ -2,7 +2,14 @@ import React, { useEffect, useRef, useState } from "react";
 
 const roomTypes = ["Single Bed", "Double Bed", "Luxury Room", "Family Suite"];
 
-const priceRanges = ["0 to 500", "500 to 1000", "1000 to 2000", "2000 to 3000"];
+// value is "min to max" (read in AllRooms); the last range has no upper limit
+const priceRanges = [
+  { value: "0 to 500", label: "$0 to 500" },
+  { value: "500 to 1000", label: "$500 to 1000" },
+  { value: "1000 to 2000", label: "$1000 to 2000" },
+  { value: "2000 to 3000", label: "$2000 to 3000" },
+  { value: "3000 to Infinity", label: "$3000+" },
+];
 
 const sortOptions = ["Price Low to High", "Price High to Low", "Newest First"];
 
@@ -136,7 +143,7 @@ const FiltersHotelRooms = ({
           }
           options={[
             { value: "", label: "Any" },
-            ...priceRanges.map((p) => ({ value: p, label: `$${p}` })),
+            ...priceRanges,
           ]}
         />
 
