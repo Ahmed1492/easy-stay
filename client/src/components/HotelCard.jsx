@@ -47,7 +47,7 @@ const HotelCard = ({ room, index, onQuickView }) => {
   return (
     <div
       onClick={handleCardClick}
-      className="group flex flex-col rounded-2xl gap-3 shadow-lg hover:shadow-2xl pb-5 relative w-full overflow-hidden bg-white transition-all duration-500 hover:-translate-y-2 cursor-pointer"
+      className="group flex flex-col h-full rounded-2xl gap-3 shadow-lg hover:shadow-2xl pb-5 relative w-full overflow-hidden bg-white transition-all duration-500 hover:-translate-y-2 cursor-pointer"
     >
       {/* Image Container with Overlay */}
       <div className="relative overflow-hidden rounded-t-2xl">
@@ -81,7 +81,7 @@ const HotelCard = ({ room, index, onQuickView }) => {
       </div>
 
       {/* Content */}
-      <div className="px-4 space-y-3">
+      <div className="@container flex flex-1 flex-col px-4 space-y-3">
         {/* Hotel Name and Rating */}
         <div className="flex items-start justify-between gap-2">
           <h3 className="font-playfair text-xl font-bold text-gray-800 group-hover:text-gray-900 transition-colors line-clamp-1">
@@ -105,7 +105,7 @@ const HotelCard = ({ room, index, onQuickView }) => {
         </div>
 
         {/* Amenities */}
-        <div className="flex items-center gap-4 text-xs text-gray-500">
+        <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-xs text-gray-500 whitespace-nowrap">
           <div className="flex items-center gap-1.5">
             <svg className={iconClass} {...iconProps}>
               <path d="M2 4v16" />
@@ -136,11 +136,12 @@ const HotelCard = ({ room, index, onQuickView }) => {
         </div>
 
         {/* Divider */}
-        <div className="border-t border-gray-100"></div>
+        <div className="mt-auto border-t border-gray-100"></div>
 
         {/* Price and CTA */}
-        <div className="flex items-center justify-between">
-          <div>
+        {/* Price and button: stacked on narrow cards, side by side when there's room */}
+        <div className="flex flex-col gap-3 @[18rem]:flex-row @[18rem]:items-end @[18rem]:justify-between">
+          <div className="whitespace-nowrap">
             <p className="text-gray-400 text-sm">Starting from</p>
             <p className="text-gray-600">
               <span className="text-2xl text-gray-900 font-bold">
@@ -151,7 +152,7 @@ const HotelCard = ({ room, index, onQuickView }) => {
           </div>
           <button
             onClick={handleBookNowClick}
-            className="group/btn bg-gray-900 hover:bg-gray-800 text-white text-sm px-6 py-2.5 rounded-xl font-semibold transition-all duration-300 flex items-center gap-2 hover:shadow-lg hover:scale-105"
+            className="group/btn shrink-0 whitespace-nowrap bg-gray-900 hover:bg-gray-800 text-white text-sm px-5 py-2.5 rounded-xl font-semibold transition-all duration-300 flex items-center justify-center gap-2 hover:shadow-lg hover:scale-105"
           >
             Book Now
             <svg className="w-4 h-4 group-hover/btn:translate-x-1 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">

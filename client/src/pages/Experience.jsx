@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { PageSkeleton } from "../components/SkeletonLoader";
 import offerImg1 from "../assets/exclusiveOfferCardImg1.png";
 import offerImg2 from "../assets/exclusiveOfferCardImg2.png";
 import offerImg3 from "../assets/exclusiveOfferCardImg3.png";
@@ -188,7 +187,12 @@ const Experience = () => {
   const scrollToGrid = () =>
     document.getElementById("experiences-grid")?.scrollIntoView({ behavior: "smooth" });
 
-  if (loading) return <PageSkeleton />;
+  if (loading)
+    return (
+      <div className="min-h-screen bg-[#f6f4ef] flex items-center justify-center" role="status" aria-label="Loading">
+        <div className="w-10 h-10 rounded-full border-[3px] border-stone-300 border-t-stone-900 animate-spin" />
+      </div>
+    );
 
   return (
     <div className="min-h-screen bg-[#f6f4ef] text-stone-900">

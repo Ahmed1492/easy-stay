@@ -28,12 +28,15 @@ const RecommendedHotels = () => {
   };
 
   const getRecentSearchCities = async () => {
+    // Recent searches belong to a signed-in user; visitors get no recommendations
+    const token = await getToken();
+    if (!token) return;
     try {
       const myResponse = await axios.get(
         `${backEndUrl}/api/user/recent-search`,
         {
           headers: {
-            Authorization: `Bearer ${await getToken()}`,
+            Authorization: `Bearer ${token}`,
             "ngrok-skip-browser-warning": "true",
           },
         },

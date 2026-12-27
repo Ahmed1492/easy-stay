@@ -1,7 +1,10 @@
-import { useNavigate } from "react-router-dom";
-import heroImage from "../assets/roomImg3.png";
+import { Link } from "react-router-dom";
+import heroImage from "../assets/heroImage.png";
+import roomImg1 from "../assets/roomImg1.png";
+import roomImg2 from "../assets/roomImg2.png";
+import roomImg4 from "../assets/roomImg4.png";
 
-const PAD = "px-6 md:px-16 lg:px-24 xl:px-48";
+const WRAP = "max-w-[1280px] mx-auto px-5 md:px-16";
 
 const stats = [
   { number: "500+", label: "Partner hotels" },
@@ -10,11 +13,29 @@ const stats = [
   { number: "24/7", label: "Support" },
 ];
 
+const ICONS = {
+  star: <path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z" />,
+  shield: <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />,
+  bulb: (
+    <>
+      <path d="M9 18h6" />
+      <path d="M10 22h4" />
+      <path d="M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2z" />
+    </>
+  ),
+  heart: <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z" />,
+};
+
 const values = [
-  { title: "Excellence", description: "We strive for perfection in every detail of your stay." },
-  { title: "Integrity", description: "Building trust through transparent and honest relationships." },
-  { title: "Innovation", description: "Continuously improving our services and technology." },
-  { title: "Service", description: "Putting our guests at the centre of everything we do." },
+  { icon: "star", title: "Excellence", description: "We strive for perfection in every detail of your stay." },
+  { icon: "shield", title: "Integrity", description: "Building trust through transparent and honest relationships." },
+  { icon: "bulb", title: "Innovation", description: "Continuously improving our services and technology." },
+  { icon: "heart", title: "Service", description: "Putting our guests at the centre of everything we do." },
+];
+
+const statements = [
+  { label: "Our mission", text: "To make every stay simple to book and easy to trust, with honest prices and real reviews." },
+  { label: "Our vision", text: "A world where finding the right room takes minutes, wherever you travel." },
 ];
 
 const timeline = [
@@ -37,155 +58,195 @@ const initials = (name) =>
     .map((w) => w[0])
     .join("");
 
-const Eyebrow = ({ children, className = "text-stone-600" }) => (
-  <p className={`text-xs sm:text-[13px] tracking-[0.22em] uppercase ${className}`}>{children}</p>
+const SectionTitle = ({ children, className = "" }) => (
+  <h2 className={`heading text-4xl md:text-5xl leading-[1.05]! ${className}`}>{children}</h2>
 );
 
-const SectionTitle = ({ children }) => (
-  <h2 className="heading text-4xl md:text-[52px] mt-24 md:mt-30">{children}</h2>
+const Quote = () => (
+  <svg width="40" height="32" viewBox="0 0 40 32" aria-hidden="true">
+    <path
+      d="M0 32V18C0 8 6 1 16 0v6c-5 1-8 5-8 10h8v16zm24 0V18c0-10 6-17 16-18v6c-5 1-8 5-8 10h8v16z"
+      fill="#c2410c"
+    />
+  </svg>
 );
 
-const About = () => {
-  const navigate = useNavigate();
-
-  return (
-    <div className="min-h-screen bg-[#f6f4ef] text-stone-900">
-      {/* ── Photo hero ── */}
-      <section className="relative h-[520px] md:h-[640px] overflow-hidden bg-stone-900">
-        <img src={heroImage} alt="A QuickStay partner hotel room" className="absolute inset-0 w-full h-full object-cover" />
-        <div className="absolute inset-0 bg-linear-to-t from-stone-950/85 via-stone-950/35 to-stone-950/10" />
-        <div className={`absolute inset-x-0 bottom-12 md:bottom-18 ${PAD} text-stone-50`}>
-          <Eyebrow className="text-stone-300">Since 2010 · trusted by 50,000+ travellers</Eyebrow>
-          <h1 className="heading mt-3.5 text-6xl md:text-8xl lg:text-[104px] leading-none!">
-            About <b>QuickStay</b>
-          </h1>
-          <p className="mt-6 max-w-xl text-base md:text-lg leading-relaxed text-stone-200">
-            We connect travellers with exceptional places to stay through thoughtful technology and personal service.
-          </p>
+const About = () => (
+  <div className="min-h-screen bg-[#f6f4ef] text-stone-900 pt-24 md:pt-28">
+    {/* ── Hero with photo collage ── */}
+    <section className={`${WRAP} grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-14 items-center pt-6 md:pt-10`}>
+      <div>
+        <p className="flex items-center gap-2.5 text-[13px] tracking-[0.22em] uppercase text-stone-600">
+          <span className="w-[7px] h-[7px] rounded-full bg-[#c2410c]" aria-hidden="true" />
+          Since 2010
+        </p>
+        <h1 className="heading mt-5 text-5xl md:text-[80px] leading-[1.02]!">
+          About <b>QuickStay</b>
+        </h1>
+        <p className="mt-6 max-w-[500px] text-lg md:text-[19px] leading-relaxed text-stone-700">
+          We connect travellers with exceptional places to stay through thoughtful technology and personal service.
+        </p>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <Link
+            to="/search"
+            className="inline-flex items-center h-12 px-6 rounded-full bg-stone-900 text-stone-50 text-[15px] font-medium hover:bg-stone-700 transition-colors"
+          >
+            Start your journey
+          </Link>
+          <a
+            href="#journey"
+            className="inline-flex items-center h-12 px-6 rounded-full border border-stone-900 text-[15px] font-medium hover:bg-stone-900 hover:text-white transition-colors"
+          >
+            Our story
+          </a>
         </div>
-      </section>
+      </div>
+      <div className="grid grid-cols-[1.2fr_1fr] grid-rows-[160px_160px] sm:grid-rows-[240px_240px] gap-3.5">
+        <img
+          src={heroImage}
+          alt="A partner hotel at dusk"
+          fetchPriority="high"
+          className="row-span-2 w-full h-full object-cover rounded-3xl"
+        />
+        <img src={roomImg2} alt="A partner hotel room" className="w-full h-full object-cover rounded-3xl" />
+        <img src={roomImg4} alt="A suite at a partner hotel" className="w-full h-full object-cover rounded-3xl" />
+      </div>
+    </section>
 
-      <div className={PAD}>
-        {/* ── Story ── */}
-        <section className="grid grid-cols-1 md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr] gap-4 md:gap-12 pt-20 md:pt-26">
-          <Eyebrow className="text-stone-600 md:pt-3">Our story</Eyebrow>
-          <p className="font-[Manrope] font-light text-2xl md:text-4xl lg:text-[40px] leading-tight md:leading-[1.25] tracking-[-0.02em]">
-            We started with ten partner hotels and one idea: booking a great place to stay should feel as good as
-            arriving there. <span className="text-stone-400">Fifteen years later, that is still the whole plan.</span>
-          </p>
-        </section>
-
-        {/* ── Stats ── */}
-        <section className="grid grid-cols-2 md:grid-cols-4 gap-x-7 gap-y-10 mt-16 md:mt-22">
-          {stats.map((s) => (
-            <div key={s.label} className="border-t-2 border-stone-900 pt-5">
-              <p className="heading text-5xl md:text-[72px] leading-none!">{s.number}</p>
-              <p className="mt-2.5 text-sm text-stone-600">{s.label}</p>
-            </div>
-          ))}
-        </section>
-
-        {/* ── Mission & vision ── */}
-        <section className="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-18 mt-24 md:mt-30">
-          <div className="rounded-[20px] bg-stone-900 text-stone-50 p-8 md:p-11">
-            <Eyebrow className="text-stone-400">Mission</Eyebrow>
-            <p className="mt-4.5 text-lg md:text-[22px] leading-normal text-stone-100">
-              To make every stay simple to book and easy to trust, with honest prices and real reviews.
-            </p>
+    {/* ── Stats ── */}
+    <section className={`${WRAP} pt-16`}>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-y-8 bg-white rounded-3xl px-6 md:px-8 py-7">
+        {stats.map((s, i) => (
+          <div
+            key={s.label}
+            className={i % 2 ? "pl-6 md:pl-7 border-l border-stone-200" : i ? "md:pl-7 md:border-l md:border-stone-200" : ""}
+          >
+            <p className="heading text-4xl md:text-[52px] leading-none!">{s.number}</p>
+            <p className="mt-2 text-sm text-stone-600">{s.label}</p>
           </div>
-          <div className="rounded-[20px] bg-white p-8 md:p-11">
-            <Eyebrow>Vision</Eyebrow>
-            <p className="mt-4.5 text-lg md:text-[22px] leading-normal text-stone-800">
-              A world where finding the right room takes minutes, wherever you travel.
-            </p>
+        ))}
+      </div>
+    </section>
+
+    {/* ── Mission & vision ── */}
+    <section className={`${WRAP} grid grid-cols-1 md:grid-cols-2 gap-12 md:gap-16 pt-20 md:pt-26`}>
+      {statements.map((s) => (
+        <figure key={s.label} className="m-0">
+          <Quote />
+          <blockquote className="mt-5 font-[Manrope] font-light text-2xl md:text-[32px] leading-[1.3] tracking-[-0.02em]">
+            {s.text}
+          </blockquote>
+          <figcaption className="mt-4 text-[13px] tracking-[0.2em] uppercase text-stone-600">{s.label}</figcaption>
+        </figure>
+      ))}
+    </section>
+
+    {/* ── Values ── */}
+    <section className={`${WRAP} pt-20 md:pt-26`}>
+      <SectionTitle>
+        Our core <b>values</b>
+      </SectionTitle>
+      <div className="mt-9 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {values.map((v) => (
+          <div key={v.title} className="bg-white rounded-[20px] p-7">
+            <span className="w-12 h-12 rounded-[14px] bg-[#f6f4ef] grid place-items-center">
+              <svg
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                {ICONS[v.icon]}
+              </svg>
+            </span>
+            <h3 className="mt-5.5 text-xl font-semibold">{v.title}</h3>
+            <p className="mt-2 text-sm leading-relaxed text-stone-600">{v.description}</p>
           </div>
-        </section>
+        ))}
+      </div>
+    </section>
 
-        {/* ── Values ── */}
-        <SectionTitle>
-          Our core <b>values</b>
-        </SectionTitle>
-        <section className="grid grid-cols-1 md:grid-cols-2 md:gap-x-18 mt-9 border-b border-stone-300 md:border-b-0">
-          {values.map((v, i) => (
-            <div
-              key={v.title}
-              className={`flex gap-7 py-7 border-t border-stone-300 ${i > 1 ? "md:border-b" : ""}`}
-            >
-              <span className="heading text-[40px] leading-none! text-stone-400 w-16 shrink-0">
-                {String(i + 1).padStart(2, "0")}
-              </span>
-              <div>
-                <h3 className="text-[22px] font-semibold">{v.title}</h3>
-                <p className="mt-2 text-[15px] leading-relaxed text-stone-600">{v.description}</p>
-              </div>
-            </div>
-          ))}
-        </section>
-
-        {/* ── Journey ── */}
+    {/* ── Journey ── */}
+    <section id="journey" className={`${WRAP} grid grid-cols-1 md:grid-cols-2 gap-12 md:gap-18 items-start pt-20 md:pt-26 scroll-mt-24`}>
+      <div>
         <SectionTitle>
           Our <b>journey</b>
         </SectionTitle>
-        <section className="relative mt-12">
-          <div className="hidden lg:block absolute inset-x-0 top-[7px] h-px bg-stone-400" aria-hidden="true" />
-          <ol className="relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-7 gap-y-10">
-            {timeline.map((item) => (
-              <li key={item.year}>
-                <span className="block w-[15px] h-[15px] rounded-full bg-stone-900 border-[3px] border-[#f6f4ef]" aria-hidden="true" />
-                <p className="heading mt-6 text-[44px] leading-none!">{item.year}</p>
-                <h3 className="mt-3.5 text-lg font-semibold">{item.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-stone-600">{item.description}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        {/* ── Leadership ── */}
-        <SectionTitle>
-          Meet our <b>leadership</b>
-        </SectionTitle>
-        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mt-9">
-          {team.map((member) => (
-            <div key={member.name} className="relative aspect-[3/4] rounded-[20px] overflow-hidden bg-stone-300">
-              <span className="heading absolute top-7 left-7 text-6xl leading-none! text-stone-500" aria-hidden="true">
-                {initials(member.name)}
-              </span>
-              <div className="absolute inset-x-3 bottom-3 rounded-[14px] bg-white px-4.5 py-4">
-                <h3 className="text-[17px] font-semibold">{member.name}</h3>
-                <p className="mt-0.5 text-sm text-stone-600">{member.role}</p>
-              </div>
-            </div>
-          ))}
-        </section>
-
-        {/* ── CTA ── */}
-        <section className="mt-24 md:mt-30 pt-14 pb-24 border-t border-stone-300 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8">
-          <div>
-            <h2 className="heading text-4xl md:text-[52px]">
-              Join 50,000+ happy <b>travellers</b>
-            </h2>
-            <p className="mt-3.5 max-w-lg text-base leading-relaxed text-stone-600">
-              Personal service, the best prices and stays you'll remember. Your perfect room is waiting.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-3 shrink-0">
-            <button
-              onClick={() => navigate("/search")}
-              className="h-12 px-6 rounded-full bg-stone-900 text-stone-50 text-[15px] font-medium hover:bg-stone-700 transition-colors"
-            >
-              Start your journey
-            </button>
-            <button
-              onClick={() => navigate("/experience")}
-              className="h-12 px-6 rounded-full border border-stone-900 text-[15px] font-medium hover:bg-stone-900 hover:text-white transition-colors"
-            >
-              Explore experiences
-            </button>
-          </div>
-        </section>
+        <p className="mt-4 max-w-[380px] text-base leading-relaxed text-stone-600">
+          From ten partner hotels to more than five hundred, here is how we got here.
+        </p>
+        <img
+          src={roomImg1}
+          alt="A QuickStay partner hotel room"
+          loading="lazy"
+          className="mt-8 w-full h-[240px] md:h-[300px] object-cover rounded-3xl"
+        />
       </div>
-    </div>
-  );
-};
+      <ol className="border-l-2 border-stone-300 pl-9 ml-2">
+        {timeline.map((item, i) => (
+          <li key={item.year} className={`relative ${i < timeline.length - 1 ? "pb-10" : ""}`}>
+            <span
+              className={`absolute -left-[46px] top-1 w-[18px] h-[18px] rounded-full border-4 border-[#f6f4ef] ${
+                i === timeline.length - 1 ? "bg-[#c2410c]" : "bg-stone-900"
+              }`}
+              aria-hidden="true"
+            />
+            <p className="text-sm font-semibold tracking-[0.12em] text-[#c2410c]">{item.year}</p>
+            <h3 className="mt-1.5 text-2xl font-semibold">{item.title}</h3>
+            <p className="mt-1.5 text-base leading-relaxed text-stone-600">{item.description}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    {/* ── Leadership ── */}
+    <section className={`${WRAP} pt-20 md:pt-26`}>
+      <SectionTitle>
+        Meet our <b>leadership</b>
+      </SectionTitle>
+      <div className="mt-9 grid grid-cols-2 lg:grid-cols-4 gap-6">
+        {team.map((m) => (
+          <div key={m.name} className="text-center">
+            <span
+              className="heading w-28 h-28 md:w-37 md:h-37 mx-auto rounded-full bg-stone-200 grid place-items-center text-4xl md:text-5xl text-stone-600"
+              aria-hidden="true"
+            >
+              {initials(m.name)}
+            </span>
+            <h3 className="mt-4.5 text-lg font-semibold">{m.name}</h3>
+            <p className="mt-1 text-sm text-stone-600">{m.role}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    {/* ── CTA ── */}
+    <section className={`${WRAP} pt-20 md:pt-26 pb-24`}>
+      <div className="relative rounded-[28px] overflow-hidden min-h-[340px] flex items-end">
+        <img src={heroImage} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
+        <div className="absolute inset-0 bg-stone-950/60" />
+        <div className="relative w-full p-8 md:p-12 flex flex-wrap items-end justify-between gap-8">
+          <div>
+            <h2 className="heading text-4xl md:text-[52px] leading-[1.05]! text-stone-50">
+              Your perfect room <b>is waiting</b>
+            </h2>
+            <p className="mt-3 text-base text-stone-200">Join 50,000+ travellers who book with QuickStay.</p>
+          </div>
+          <Link
+            to="/search"
+            className="inline-flex items-center h-12 px-6 rounded-full bg-stone-50 text-stone-900 text-[15px] font-medium hover:bg-white transition-colors"
+          >
+            Find a room
+          </Link>
+        </div>
+      </div>
+    </section>
+  </div>
+);
 
 export default About;

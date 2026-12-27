@@ -9,6 +9,8 @@ export const AppProvider = ({ children }) => {
   const currency = import.meta.env.VITE_CURRENCY || "$";
   const backEndUrl = import.meta.env.VITE_BACKEND_URL;
   const [isOwner, setIsOwner] = useState(false);
+  // true once GET /api/user has told us the role
+  const [roleLoaded, setRoleLoaded] = useState(false);
   const [showHotelReg, setShowHotelReg] = useState(false);
   const [searchCities, setSearchCities] = useState(["aa"]);
   const [rooms, setRooms] = useState([]);
@@ -17,7 +19,7 @@ export const AppProvider = ({ children }) => {
 
   const navigate = useNavigate();
   //CLECK
-  const { user } = useUser();
+  const { user, isLoaded: clerkLoaded } = useUser();
   const { getToken } = useAuth();
 
   const fetchUser = async () => {
@@ -34,6 +36,7 @@ export const AppProvider = ({ children }) => {
 
       if (data.success) {
         setIsOwner(data?.user?.role === "hotelOwner");
+        setRoleLoaded(true);
         setSearchCities(data.recentSearchedCities);
       } else {
         // Retry Fetch User Data After 5 Seconds
@@ -84,6 +87,8 @@ export const AppProvider = ({ children }) => {
     user,
     getToken,
     isOwner,
+    roleLoaded,
+    clerkLoaded,
     setIsOwner,
     showHotelReg,
     setShowHotelReg,

@@ -5,6 +5,8 @@ import SearchRoomCard from "../components/SearchRoomCard";
 import HotelRoomCard from "../components/HotelRoomCard";
 import RoomQuickViewModal from "../components/RoomQuickViewModal";
 
+const PRICE_MAX = 1000;
+
 const Search = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { rooms, currency } = useAppContext();
@@ -14,7 +16,7 @@ const Search = () => {
   const [checkOut, setCheckOut] = useState(searchParams.get("checkOut") || "");
   const [guests, setGuests] = useState(searchParams.get("guests") || "1");
 
-  const [priceRange, setPriceRange] = useState([0, 1000]);
+  const [priceRange, setPriceRange] = useState([0, PRICE_MAX]);
   const [selectedRoomTypes, setSelectedRoomTypes] = useState([]);
   const [selectedAmenities, setSelectedAmenities] = useState([]);
   const [sortBy, setSortBy] = useState("recommended");
@@ -23,19 +25,25 @@ const Search = () => {
   const [selectedRoom, setSelectedRoom] = useState(null);
   const [showQuickView, setShowQuickView] = useState(false);
 
-  const roomTypes = ["Single", "Double", "Suite", "Deluxe", "Presidential"];
+  // Room types as hotels actually list them (e.g. "Single Bed", "Luxury Room")
+  const roomTypes = [...new Set(rooms.map((room) => room.roomType).filter(Boolean))].sort();
   const amenities = ["Free WiFi", "Pool", "Spa", "Gym", "Restaurant", "Room Service", "Free Breakfast"];
 
-  const filteredRooms = rooms
+  const matchesDestination = (room) => {
+    if (!destination) return true;
+    const q = destination.toLowerCase();
+    const city = room.hotel?.city?.toLowerCase() || "";
+    const name = room.hotel?.name?.toLowerCase() || "";
+    const addr = room.hotel?.address?.toLowerCase() || "";
+    return city.includes(q) || name.includes(q) || addr.includes(q);
+  };
+  const destinationRooms = rooms.filter(matchesDestination);
+
+  const filteredRooms = destinationRooms
     .filter((room) => {
-      if (destination) {
-        const q = destination.toLowerCase();
-        const city = room.hotel?.city?.toLowerCase() || "";
-        const name = room.hotel?.name?.toLowerCase() || "";
-        const addr = room.hotel?.address?.toLowerCase() || "";
-        if (!city.includes(q) && !name.includes(q) && !addr.includes(q)) return false;
-      }
-      if (room.pricePerNight < priceRange[0] || room.pricePerNight > priceRange[1]) return false;
+      // The slider's top setting reads "1000+", so it means no upper limit
+      const maxPrice = priceRange[1] >= PRICE_MAX ? Infinity : priceRange[1];
+      if (room.pricePerNight < priceRange[0] || room.pricePerNight > maxPrice) return false;
       if (selectedRoomTypes.length > 0 && !selectedRoomTypes.includes(room.roomType)) return false;
       if (selectedAmenities.length > 0) {
         const has = selectedAmenities.every(a =>
@@ -62,14 +70,14 @@ const Search = () => {
   };
 
   const clearFilters = () => {
-    setPriceRange([0, 1000]);
+    setPriceRange([0, PRICE_MAX]);
     setSelectedRoomTypes([]);
     setSelectedAmenities([]);
     setSortBy("recommended");
   };
 
   const activeFilterCount =
-    selectedRoomTypes.length + selectedAmenities.length + (priceRange[1] < 1000 ? 1 : 0);
+    selectedRoomTypes.length + selectedAmenities.length + (priceRange[1] < PRICE_MAX ? 1 : 0);
 
 
   const searchedFor = (searchParams.get("destination") || "").trim();
@@ -160,7 +168,7 @@ const Search = () => {
         </button>
       </div>
 
-      {filteredRooms.length === 0 ? (
+      {destinationRooms.length === 0 ? (
         <>
           {/* ── No results ── */}
           <section className="mt-7 pt-12 pb-10 border-t border-stone-300 grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-10 lg:items-end">
@@ -325,19 +333,20 @@ const Search = () => {
                   <span className="text-sm font-medium">
                     {currency}
                     {priceRange[1]}
+                    {priceRange[1] >= PRICE_MAX && "+"}
                   </span>
                 </div>
                 <input
                   type="range"
                   min="0"
-                  max="1000"
+                  max={PRICE_MAX}
                   value={priceRange[1]}
                   onChange={(e) => setPriceRange([0, parseInt(e.target.value)])}
                   className="mt-4 w-full accent-stone-900"
                 />
                 <div className="mt-1 flex justify-between text-xs text-stone-500">
                   <span>{currency}0</span>
-                  <span>{currency}1000+</span>
+                  <span>{currency}{PRICE_MAX}+</span>
                 </div>
               </div>
 
@@ -382,8 +391,8 @@ const Search = () => {
             <div className="min-w-0">
               {activeFilterCount > 0 && (
                 <div className="flex flex-wrap gap-2 mb-6">
-                  {priceRange[1] < 1000 && (
-                    <FilterChip onRemove={() => setPriceRange([0, 1000])}>
+                  {priceRange[1] < PRICE_MAX && (
+                    <FilterChip onRemove={() => setPriceRange([0, PRICE_MAX])}>
                       Up to {currency}
                       {priceRange[1]}
                     </FilterChip>
@@ -406,6 +415,17 @@ const Search = () => {
                   viewMode === "grid" ? "grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5" : "flex flex-col gap-5"
                 }
               >
+                {filteredRooms.length === 0 && (
+                  <div className="col-span-full py-16 text-center border border-dashed border-stone-300 rounded-2xl">
+                    <p className="text-stone-600">No stays match these filters.</p>
+                    <button
+                      onClick={clearFilters}
+                      className="mt-4 px-5 py-2.5 rounded-full bg-stone-900 text-white text-sm hover:bg-stone-700"
+                    >
+                      Clear filters
+                    </button>
+                  </div>
+                )}
                 {filteredRooms.map((room) =>
                   viewMode === "grid" ? (
                     <SearchRoomCard key={room._id} room={room} onQuickView={openQuickView} />

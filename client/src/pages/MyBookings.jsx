@@ -365,6 +365,40 @@ const fmt = (d) =>
 const nights = (a, b) =>
   Math.max(1, Math.round((new Date(b) - new Date(a)) / 86400000));
 
+const moonIcon = (
+  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+  </svg>
+);
+
+const shortDate = (d) => new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+
+const pillCls = {
+  confirmed: "bg-green-50 text-green-800",
+  pending: "bg-orange-50 text-orange-800",
+  cancelled: "bg-red-50 text-red-800",
+};
+const dotCls = { confirmed: "bg-green-600", pending: "bg-[#c2410c]", cancelled: "bg-red-600" };
+
+const StatusPill = ({ status }) => {
+  const key = statusCfg[status] ? status : "pending";
+  return (
+    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${pillCls[key]}`}>
+      <span className={`w-1.5 h-1.5 rounded-full ${dotCls[key]}`} />
+      {statusCfg[key].label}
+    </span>
+  );
+};
+
+const StubItem = ({ label, children, big }) => (
+  <div className="min-w-0">
+    <p className="text-xs text-stone-500">{label}</p>
+    <p className={`mt-0.5 font-semibold truncate ${big ? "text-xl" : "text-[15px]"}`}>{children}</p>
+  </div>
+);
+
+const BTN = "inline-flex items-center gap-1.5 h-10 px-4 rounded-xl text-sm font-medium transition-colors";
+
 // ── component ──────────────────────────────────────────────────────────────
 const MyBookings = () => {
   const { navigate, backEndUrl, getToken, user, currency } = useAppContext();
@@ -413,6 +447,12 @@ const MyBookings = () => {
     if (user) getUserBookings();
   }, [user]);
 
+  const counts = {
+    all: bookingData.length,
+    completed: bookingData.filter((b) => b.status === "confirmed").length,
+    pending: bookingData.filter((b) => b.status === "pending").length,
+  };
+
   const tabs = [
     { id: "all", label: "All" },
     { id: "completed", label: "Completed" },
@@ -426,313 +466,184 @@ const MyBookings = () => {
     return true;
   });
 
+  const WRAP = "max-w-[1180px] mx-auto px-4 md:px-14";
+
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-[#f6f4ef] text-stone-900">
       {/* ── Receipt Modal ── */}
       {receiptBooking && (
-        <ReceiptModal
-          booking={receiptBooking}
-          currency={currency}
-          onClose={() => setReceiptBooking(null)}
-        />
+        <ReceiptModal booking={receiptBooking} currency={currency} onClose={() => setReceiptBooking(null)} />
       )}
 
-      {/* ── Hero ── */}
-      <div className="bg-gray-900 pt-28 pb-14 px-6 md:px-16 lg:px-24 xl:px-48">
-        <div className="max-w-5xl mx-auto">
-          <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-3">
-            My Account
-          </p>
-          <h1 className="heading text-5xl md:text-6xl text-white mb-2">
-            My <b>Bookings</b>
+      {/* ── Dark header with tabs ── */}
+      <header className="bg-stone-900 text-stone-50 pt-28 md:pt-32 pb-12 md:pb-14">
+        <div className={WRAP}>
+          <h1 className="heading text-5xl md:text-[72px] leading-none!">
+            My <b>bookings</b>
           </h1>
-          <p className="text-gray-400 text-sm">
-            Manage and track all your hotel reservations
-          </p>
-        </div>
-      </div>
-
-      {/* ── Content ── */}
-      <div className="px-6 md:px-16 lg:px-24 xl:px-48 py-10">
-        <div className="max-w-5xl mx-auto">
-          {/* Filter tabs */}
-          <div className="flex items-center gap-1 bg-white border border-gray-200 rounded-2xl p-1.5 mb-8 shadow-sm w-fit">
+          <p className="mt-3 text-base text-stone-300">Manage and track all your hotel reservations.</p>
+          <div role="tablist" className="mt-8 flex gap-7 border-b border-stone-700">
             {tabs.map((t) => (
               <button
                 key={t.id}
+                role="tab"
+                aria-selected={filter === t.id}
                 onClick={() => setFilter(t.id)}
-                className={`px-5 py-2 rounded-xl text-sm font-semibold transition-colors ${
+                className={`pb-3.5 -mb-px text-[15px] border-b-2 transition-colors cursor-pointer ${
                   filter === t.id
-                    ? "bg-gray-900 text-white shadow-sm"
-                    : "text-gray-500 hover:text-gray-900"
+                    ? "border-stone-50 text-stone-50 font-semibold"
+                    : "border-transparent text-stone-400 hover:text-stone-200"
                 }`}
               >
-                {t.label}
-                {t.id !== "all" && (
-                  <span
-                    className={`ml-1.5 text-xs ${filter === t.id ? "text-gray-300" : "text-gray-400"}`}
-                  >
-                    (
-                    {
-                      bookingData.filter((b) => {
-                        if (t.id === "completed")
-                          return b.status === "confirmed";
-                        if (t.id === "pending") return b.status === "pending";
-                        return false;
-                      }).length
-                    }
-                    )
-                  </span>
-                )}
+                {t.label} <span className="text-[13px] opacity-75">{counts[t.id]}</span>
               </button>
             ))}
           </div>
+        </div>
+      </header>
 
-          {/* Loading skeletons */}
-          {loading && (
-            <div className="space-y-4">
-              {[1, 2, 3].map((i) => (
-                <div
-                  key={i}
-                  className="bg-white rounded-2xl border border-gray-100 p-5 animate-pulse flex gap-4"
-                >
-                  <div className="w-32 h-24 bg-gray-100 rounded-xl flex-shrink-0" />
-                  <div className="flex-1 space-y-3">
-                    <div className="h-4 bg-gray-100 rounded w-1/3" />
-                    <div className="h-5 bg-gray-100 rounded w-1/2" />
-                    <div className="h-3 bg-gray-100 rounded w-2/3" />
-                  </div>
-                </div>
-              ))}
+      <main className={`${WRAP} pt-10 pb-20 flex flex-col gap-5`}>
+        {/* Loading skeletons */}
+        {loading &&
+          [1, 2, 3].map((i) => (
+            <div key={i} className="bg-white rounded-[22px] p-7 animate-pulse flex gap-6">
+              <div className="w-[150px] h-[150px] bg-stone-100 rounded-2xl shrink-0" />
+              <div className="flex-1 space-y-3 pt-2">
+                <div className="h-5 bg-stone-100 rounded w-24" />
+                <div className="h-6 bg-stone-100 rounded w-1/2" />
+                <div className="h-4 bg-stone-100 rounded w-1/3" />
+              </div>
             </div>
-          )}
+          ))}
 
-          {/* Booking cards */}
-          {!loading && filtered.length > 0 && (
-            <div className="space-y-4">
-              {filtered.map((booking) => {
-                const cfg = statusCfg[booking.status] || statusCfg.pending;
-                const n = nights(booking.checkInDate, booking.checkOutDate);
-                return (
-                  <div
-                    key={booking._id}
-                    className="bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-shadow overflow-hidden"
-                  >
-                    <div className="flex flex-col sm:flex-row">
-                      {/* Image */}
-                      <div className="relative sm:w-44 h-44 sm:h-auto flex-shrink-0 overflow-hidden">
-                        <img
-                          src={booking.room?.images?.[0] || assets.roomImg1}
-                          alt={booking.room?.roomType}
-                          className="w-full h-full object-cover"
-                        />
-                        {/* Status pill over image */}
-                        <div
-                          className={`absolute top-3 left-3 flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${cfg.bg} ${cfg.text} ${cfg.border}`}
-                        >
-                          <span
-                            className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`}
-                          />
-                          {cfg.label}
-                        </div>
+        {/* Booking tickets */}
+        {!loading &&
+          filtered.map((booking) => {
+            const n = nights(booking.checkInDate, booking.checkOutDate);
+            const id = booking._id?.slice(-6).toUpperCase();
+            const hotelName = booking.hotel?.name || "Hotel booking";
+            // No paying for a stay that has already ended
+            const stayOver = new Date(booking.checkOutDate) <= new Date();
+            const canPay =
+              booking.status === "pending" &&
+              !stayOver &&
+              ((booking.paymentMethod === "Stripe" && !booking.isPaid) || booking.paymentMethod === "Pay At Hotel");
+            const cancelled = booking.status === "cancelled";
+
+            return (
+              <article
+                key={booking._id}
+                className={`flex flex-col md:flex-row bg-white rounded-[22px] overflow-hidden ${cancelled ? "opacity-75" : ""}`}
+              >
+                {/* Main part */}
+                <div className="flex-1 min-w-0 p-5 md:p-7 flex flex-col sm:flex-row gap-6">
+                  <img
+                    src={booking.room?.images?.[0] || assets.roomImg1}
+                    alt={`${booking.room?.roomType || "Room"} at ${hotelName}`}
+                    loading="lazy"
+                    className="w-full sm:w-[150px] h-44 sm:h-[150px] object-cover rounded-2xl shrink-0"
+                  />
+                  <div className="flex-1 min-w-0 flex flex-col justify-between gap-5">
+                    <div>
+                      <div className="flex items-center justify-between gap-3">
+                        <StatusPill status={booking.status} />
+                        <span className="text-[13px] text-stone-500 truncate">{booking.room?.roomType}</span>
                       </div>
-
-                      {/* Body */}
-                      <div className="flex-1 p-5 flex flex-col justify-between min-w-0">
-                        <div>
-                          {/* Hotel + ID */}
-                          <div className="flex items-start justify-between gap-3 mb-1">
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-1 text-gray-400 text-xs mb-1">
-                                {Icon.location}
-                                <span className="truncate">
-                                  {booking.hotel?.city}
-                                </span>
-                              </div>
-                              <h3 className="font-bold text-gray-900 text-lg font-playfair leading-snug truncate">
-                                {booking.hotel?.name || "Hotel Booking"}
-                              </h3>
-                              <p className="text-xs text-gray-400 mt-0.5">
-                                {booking.room?.roomType} · #
-                                {booking._id?.slice(-6).toUpperCase()}
-                              </p>
-                            </div>
-                            {/* Price */}
-                            <div className="text-right flex-shrink-0">
-                              <p className="text-2xl font-bold text-gray-900 leading-none">
-                                {currency}
-                                {booking.totalPrice}
-                              </p>
-                              <p className="text-xs text-gray-400 mt-0.5">
-                                {n} night{n > 1 ? "s" : ""}
-                              </p>
-                            </div>
-                          </div>
-
-                          {/* Info row */}
-                          <div className="flex flex-wrap gap-4 mt-4">
-                            <div className="flex items-center gap-2 text-xs text-gray-600">
-                              <span className="w-7 h-7 bg-gray-100 rounded-lg flex items-center justify-center text-gray-500 flex-shrink-0">
-                                {Icon.calendar}
-                              </span>
-                              <div>
-                                <p className="text-[10px] text-gray-400 uppercase tracking-wide">
-                                  Check-in
-                                </p>
-                                <p className="font-semibold text-gray-800">
-                                  {fmt(booking.checkInDate)}
-                                </p>
-                              </div>
-                            </div>
-
-                            <div className="flex items-center gap-1 text-gray-300 self-end pb-0.5">
-                              <svg
-                                className="w-4 h-4"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth={1.5}
-                                  d="M14 5l7 7m0 0l-7 7m7-7H3"
-                                />
-                              </svg>
-                            </div>
-
-                            <div className="flex items-center gap-2 text-xs text-gray-600">
-                              <span className="w-7 h-7 bg-gray-100 rounded-lg flex items-center justify-center text-gray-500 flex-shrink-0">
-                                {Icon.calendar}
-                              </span>
-                              <div>
-                                <p className="text-[10px] text-gray-400 uppercase tracking-wide">
-                                  Check-out
-                                </p>
-                                <p className="font-semibold text-gray-800">
-                                  {fmt(booking.checkOutDate)}
-                                </p>
-                              </div>
-                            </div>
-
-                            <div className="flex items-center gap-2 text-xs text-gray-600 ml-auto">
-                              <span className="w-7 h-7 bg-gray-100 rounded-lg flex items-center justify-center text-gray-500 flex-shrink-0">
-                                {Icon.guests}
-                              </span>
-                              <div>
-                                <p className="text-[10px] text-gray-400 uppercase tracking-wide">
-                                  Guests
-                                </p>
-                                <p className="font-semibold text-gray-800">
-                                  {booking.guests}
-                                </p>
-                              </div>
-                            </div>
-
-                            <div className="flex items-center gap-2 text-xs text-gray-600">
-                              <span className="w-7 h-7 bg-gray-100 rounded-lg flex items-center justify-center text-gray-500 flex-shrink-0">
-                                {Icon.payment}
-                              </span>
-                              <div>
-                                <p className="text-[10px] text-gray-400 uppercase tracking-wide">
-                                  Payment
-                                </p>
-                                <p className="font-semibold text-gray-800">
-                                  {booking.paymentMethod}
-                                </p>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Actions */}
-                        <div className="flex flex-wrap items-center gap-2 mt-4 pt-4 border-t border-gray-100">
-                          {/* Pay Now with Stripe — for pending Stripe bookings not yet paid */}
-                          {booking.status === "pending" &&
-                            booking.paymentMethod === "Stripe" &&
-                            !booking.isPaid && (
-                              <button
-                                onClick={() => handlePayment(booking._id)}
-                                className="flex items-center gap-1.5 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-xl text-xs font-bold transition-colors"
-                              >
-                                {Icon.check}
-                                Pay Now
-                              </button>
-                            )}
-                          {/* Pay with Stripe — for Pay At Hotel pending bookings */}
-                          {booking.status === "pending" &&
-                            booking.paymentMethod === "Pay At Hotel" && (
-                              <button
-                                onClick={() => handlePayment(booking._id)}
-                                className="flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-colors"
-                              >
-                                <svg
-                                  className="w-4 h-4"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  viewBox="0 0 24 24"
-                                >
-                                  <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={2}
-                                    d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"
-                                  />
-                                </svg>
-                                Pay now
-                              </button>
-                            )}
-                          <button
-                            onClick={() =>
-                              navigate(`/room/${booking.room?._id}`)
-                            }
-                            className="flex items-center gap-1.5 px-4 py-2 bg-gray-900 hover:bg-gray-700 text-white rounded-xl text-xs font-bold transition-colors"
-                          >
-                            View Room
-                            {Icon.arrow}
-                          </button>
-                          {booking.status === "confirmed" && (
-                            <button
-                              onClick={() => setReceiptBooking(booking)}
-                              className="flex items-center gap-1.5 px-4 py-2 border border-gray-200 hover:border-gray-400 text-gray-600 hover:text-gray-900 rounded-xl text-xs font-semibold transition-colors"
-                            >
-                              {Icon.download}
-                              Receipt
-                            </button>
-                          )}
-                        </div>
+                      <h2 className="mt-3 text-2xl md:text-[26px] font-semibold tracking-[-0.02em] truncate">{hotelName}</h2>
+                      <p className="mt-0.5 text-sm text-stone-500">{booking.hotel?.city}</p>
+                    </div>
+                    <div className="flex items-center gap-4">
+                      <div>
+                        <p className="text-xs text-stone-500">Check in</p>
+                        <p className="mt-0.5 text-xl font-semibold">{shortDate(booking.checkInDate)}</p>
+                      </div>
+                      <div className="flex-1 flex items-center gap-2 text-xs text-stone-500">
+                        <span className="flex-1 h-px bg-stone-300" />
+                        {moonIcon}
+                        {n} night{n > 1 ? "s" : ""}
+                        <span className="flex-1 h-px bg-stone-300" />
+                      </div>
+                      <div className="text-right">
+                        <p className="text-xs text-stone-500">Check out</p>
+                        <p className="mt-0.5 text-xl font-semibold">{shortDate(booking.checkOutDate)}</p>
                       </div>
                     </div>
                   </div>
-                );
-              })}
-            </div>
-          )}
+                </div>
 
-          {/* Empty state */}
-          {!loading && filtered.length === 0 && (
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-16 text-center">
-              <div className="w-20 h-20 bg-gray-50 rounded-2xl flex items-center justify-center mx-auto mb-5">
-                {Icon.empty}
-              </div>
-              <h3 className="text-xl font-bold text-gray-900 mb-2">
-                No bookings found
-              </h3>
-              <p className="text-gray-400 text-sm mb-6 max-w-xs mx-auto">
-                {filter === "all"
-                  ? "You haven't made any bookings yet."
-                  : `No ${filter} bookings to show.`}
-              </p>
-              <button
-                onClick={() => navigate("/search")}
-                className="px-6 py-2.5 bg-gray-900 hover:bg-gray-700 text-white rounded-xl text-sm font-semibold transition-colors"
-              >
-                Explore Hotels
-              </button>
+                {/* Stub */}
+                <div className="md:w-[300px] shrink-0 border-t-2 md:border-t-0 md:border-l-2 border-dashed border-stone-300 bg-stone-50 p-5 md:p-7 flex flex-col justify-between gap-5">
+                  <div className="grid grid-cols-2 gap-3">
+                    <StubItem label="Booking">
+                      <span className="tracking-[0.06em]">#{id}</span>
+                    </StubItem>
+                    <StubItem label="Guests">{booking.guests}</StubItem>
+                    <StubItem label="Payment">{booking.paymentMethod}</StubItem>
+                    <StubItem label="Total" big>
+                      {currency}
+                      {booking.totalPrice}
+                    </StubItem>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {canPay && (
+                      <button
+                        onClick={() => handlePayment(booking._id)}
+                        className={`${BTN} bg-[#c2410c] hover:bg-[#9a3412] text-white`}
+                      >
+                        {Icon.payment}
+                        Pay now
+                      </button>
+                    )}
+                    {cancelled ? (
+                      <button
+                        onClick={() => navigate(`/room/${booking.room?._id}`)}
+                        className={`${BTN} border border-stone-300 hover:border-stone-500`}
+                      >
+                        Book again
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() => navigate(`/room/${booking.room?._id}`)}
+                        className={`${BTN} bg-stone-900 hover:bg-stone-700 text-stone-50`}
+                      >
+                        View room
+                        {Icon.arrow}
+                      </button>
+                    )}
+                    {booking.status === "confirmed" && (
+                      <button
+                        onClick={() => setReceiptBooking(booking)}
+                        className={`${BTN} border border-stone-300 hover:border-stone-500`}
+                      >
+                        {Icon.download}
+                        Receipt
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+
+        {/* Empty state */}
+        {!loading && filtered.length === 0 && (
+          <div className="bg-white rounded-[22px] p-12 md:p-16 text-center">
+            <div className="w-20 h-20 bg-[#f6f4ef] rounded-2xl flex items-center justify-center mx-auto mb-5">
+              {Icon.empty}
             </div>
-          )}
-        </div>
-      </div>
+            <h3 className="text-xl font-semibold mb-2">No bookings found</h3>
+            <p className="text-stone-500 text-sm mb-6 max-w-xs mx-auto">
+              {filter === "all" ? "You haven't made any bookings yet." : `No ${filter} bookings to show.`}
+            </p>
+            <button
+              onClick={() => navigate("/search")}
+              className="h-11 px-6 bg-stone-900 hover:bg-stone-700 text-stone-50 rounded-xl text-sm font-medium transition-colors"
+            >
+              Explore hotels
+            </button>
+          </div>
+        )}
+      </main>
     </div>
   );
 };

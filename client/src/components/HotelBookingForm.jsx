@@ -4,7 +4,7 @@ import { useAppContext } from "../context/AppContext";
 import axios from "axios";
 
 const HotelForm = () => {
-  const { navigate, getToken, setSearchCities, backEndUrl, searchCities } =
+  const { navigate, getToken, setSearchCities, backEndUrl, searchCities, user } =
     useAppContext();
   const [destination, setDestination] = useState("");
   const [checkIn, setCheckIn] = useState("");
@@ -23,8 +23,8 @@ const HotelForm = () => {
 
     navigate(`/search?${params.toString()}`);
 
-    // add new search cities for specific user to database
-    if (destination) {
+    // add new search cities for specific user to database (signed-in users only)
+    if (destination && user) {
       const myResponse = await axios.post(
         `${backEndUrl}/api/user/store-recent-search`,
         {

@@ -6,7 +6,7 @@ const isAuth = async (req, res, next) => {
     const userId = req.auth?.userId;
 
     if (!userId) {
-      return res.json({ success: false, message: "You are not authorized, login first" });
+      return res.status(401).json({ success: false, message: "You are not authorized, login first" });
     }
 
     let user = await User.findById(userId);

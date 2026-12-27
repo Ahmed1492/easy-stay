@@ -1,5 +1,4 @@
-import React, { useEffect, useState } from "react";
-import { assets } from "../../assets/assets";
+import { useState } from "react";
 import toast from "react-hot-toast";
 import { useAppContext } from "../../context/AppContext";
 import axios from "axios";
@@ -125,117 +124,164 @@ const AddRoomDetails = () => {
     }
   };
 
-  return (
-    <div className="mt-10">
-      {/* IMAGES */}
-      <div className="flex items-center gap-3.5">
-        {Object.keys(images).map((key) => (
-          <label key={key} htmlFor={`image-${key}`}>
-            <img
-              src={
-                images[key]?.file
-                  ? URL.createObjectURL(images[key].file)
-                  : assets.uploadArea
-              }
-              className="w-35 cursor-pointer rounded-md"
-              alt="upload"
-            />
+  const card = "rounded-[20px] bg-white p-6";
+  const sectionTitle = "text-lg font-semibold";
+  const hint = "mt-1 text-sm text-stone-500";
+  const fieldLabel = "block text-sm font-medium text-stone-800";
+  const control =
+    "mt-2 w-full h-12 rounded-xl border border-stone-200 bg-white px-3.5 text-[15px] text-stone-800 outline-none focus:border-stone-900 transition-colors";
 
-            <input
-              id={`image-${key}`}
-              type="file"
-              className="hidden"
-              accept="image/*"
-              onChange={(e) => {
-                handleImageChange(key, e.target.files[0]);
-                // console.log(key, e.target.files[0]);
-              }}
-            />
-          </label>
-        ))}
-      </div>
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        createRoom();
+      }}
+      className="mt-8 max-w-4xl flex flex-col gap-4"
+    >
+      {/* PHOTOS */}
+      <section className={card}>
+        <h2 className={sectionTitle}>Photos</h2>
+        <p className={hint}>Add up to 4 photos. The first one is the cover guests see first.</p>
+        <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {Object.keys(images).map((key, i) => {
+            const file = images[key]?.file;
+            return (
+              <label
+                key={key}
+                htmlFor={`image-${key}`}
+                className={`group relative aspect-[4/3] rounded-2xl overflow-hidden cursor-pointer grid place-items-center transition-colors ${
+                  file ? "bg-stone-100" : "border-2 border-dashed border-stone-300 hover:border-stone-900 bg-[#f6f4ef]"
+                }`}
+              >
+                {file ? (
+                  <>
+                    <img src={URL.createObjectURL(file)} alt={`Room photo ${i + 1}`} className="absolute inset-0 w-full h-full object-cover" />
+                    <span className="absolute bottom-2 left-2 px-2 py-1 rounded-lg bg-white/90 text-xs font-medium text-stone-800 opacity-0 group-hover:opacity-100 transition-opacity">
+                      Change
+                    </span>
+                  </>
+                ) : (
+                  <span className="flex flex-col items-center gap-2 text-stone-500">
+                    <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <rect x="3" y="3" width="18" height="18" rx="3" />
+                      <circle cx="9" cy="9" r="2" />
+                      <path d="m21 15-5-5L5 21" />
+                    </svg>
+                    <span className="text-xs font-medium">{i === 0 ? "Cover photo" : `Photo ${i + 1}`}</span>
+                  </span>
+                )}
+
+                <input
+                  id={`image-${key}`}
+                  type="file"
+                  className="sr-only"
+                  accept="image/*"
+                  onChange={(e) => {
+                    handleImageChange(key, e.target.files[0]);
+                  }}
+                />
+              </label>
+            );
+          })}
+        </div>
+      </section>
 
       {/* ROOM TYPE & PRICE/NIGHT */}
-      <div className="mt-10 flex items-start gap-7">
-        {/* ROOM TYPE */}
-        <div className="flex flex-col gap-1.5">
-          <label className="text-gray-800 font-medium text-lg" htmlFor="">
-            Room Type
-          </label>
-          <select
-            onChange={(e) => setInputs({ ...inputs, roomType: e.target.value })}
-            className="border border-gray-300 pe-6 ps-2 py-1.5 outline-0 rounded-sm"
-            name=""
-            id=""
-            value={inputs.roomType}
-          >
-            <option value="">Select Room Type</option>
-            {roomTypes.map((type) => (
-              <option key={type.id} value={type.label}>
-                {type.label}
-              </option>
-            ))}
-          </select>
-        </div>
-        {/* PRICE/NIGHT */}
-        <div className="flex flex-col gap-1.5">
-          <label className="text-gray-800 font-medium text-lg" htmlFor="">
-            Price/Night
-          </label>
-          <input
-            value={inputs.pricePerNight}
-            onChange={(e) =>
-              setInputs({ ...inputs, pricePerNight: e.target.value })
-            }
-            className="border border-gray-300  px-2 py-1.5 outline-0 rounded-sm w-36"
-            type="number"
-            name=""
-            id=""
-          />
-        </div>
-      </div>
-
-      {/* Amenities */}
-      <div className="mt-7 flex-col gap-2.5">
-        <h2 className="text-gray-800 text-lg mb-1 font-medium">Amenities</h2>
-
-        {Object.keys(inputs.amenities).map((amenity, index) => (
-          <div
-            key={index}
-            className="flex items-center gap-1.5 mt-2 text-gray-700/80"
-          >
-            <input
-              value={inputs.amenities}
-              className="cursor-pointer "
-              type="checkbox"
-              name=""
-              id={`amenity-${index + 1}`}
-              checked={inputs.amenities[amenity]}
-              onChange={(e) =>
-                setInputs({
-                  ...inputs,
-                  amenities: {
-                    ...inputs.amenities,
-                    [amenity]: !inputs.amenities[amenity],
-                  },
-                })
-              }
-            />
-            <label className="cursor-pointer" htmlFor={`amenity-${index + 1}`}>
-              {amenity}
+      <section className={card}>
+        <h2 className={sectionTitle}>Details</h2>
+        <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className={fieldLabel} htmlFor="roomType">
+              Room type
             </label>
+            <select
+              id="roomType"
+              onChange={(e) => setInputs({ ...inputs, roomType: e.target.value })}
+              className={`${control} cursor-pointer`}
+              value={inputs.roomType}
+            >
+              <option value="">Select room type</option>
+              {roomTypes.map((type) => (
+                <option key={type.id} value={type.label}>
+                  {type.label}
+                </option>
+              ))}
+            </select>
           </div>
-        ))}
-      </div>
+          <div>
+            <label className={fieldLabel} htmlFor="pricePerNight">
+              Price per night
+            </label>
+            <div className="relative">
+              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 mt-1 text-stone-500 text-[15px]" aria-hidden="true">
+                $
+              </span>
+              <input
+                id="pricePerNight"
+                value={inputs.pricePerNight}
+                onChange={(e) => setInputs({ ...inputs, pricePerNight: e.target.value })}
+                className={`${control} pl-7`}
+                type="number"
+                min={0}
+              />
+            </div>
+          </div>
+        </div>
+      </section>
 
-      <button
-        disabled={loading}
-        onClick={createRoom}
-        className="text-white bg-blue-600 rounded-sm px-7 py-2 cursor-pointer mt-7"
-      >
-        {loading ? "Loading..." : "Add Room"}
-      </button>
-    </div>
+      {/* AMENITIES */}
+      <section className={card}>
+        <h2 className={sectionTitle}>Amenities</h2>
+        <p className={hint}>Pick everything this room includes.</p>
+        <div className="mt-5 flex flex-wrap gap-2.5">
+          {Object.keys(inputs.amenities).map((amenity, index) => {
+            const on = inputs.amenities[amenity];
+            return (
+              <label
+                key={amenity}
+                htmlFor={`amenity-${index + 1}`}
+                className={`inline-flex items-center gap-2 h-10 px-4 rounded-full border text-sm cursor-pointer transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-stone-900 ${
+                  on ? "bg-stone-900 border-stone-900 text-stone-50" : "bg-white border-stone-300 text-stone-700 hover:border-stone-900"
+                }`}
+              >
+                <input
+                  className="sr-only"
+                  type="checkbox"
+                  id={`amenity-${index + 1}`}
+                  checked={on}
+                  onChange={() =>
+                    setInputs({
+                      ...inputs,
+                      amenities: {
+                        ...inputs.amenities,
+                        [amenity]: !inputs.amenities[amenity],
+                      },
+                    })
+                  }
+                />
+                {on && (
+                  <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M20 6 9 17l-5-5" />
+                  </svg>
+                )}
+                {amenity}
+              </label>
+            );
+          })}
+        </div>
+      </section>
+
+      <div className="flex justify-end">
+        <button
+          type="submit"
+          disabled={loading}
+          className="inline-flex items-center gap-2 h-12 px-6 rounded-xl bg-stone-900 text-stone-50 text-[15px] font-medium hover:bg-stone-700 disabled:opacity-60 transition-colors cursor-pointer"
+        >
+          {loading ? "Adding room…" : "Add room"}
+        </button>
+      </div>
+    </form>
   );
 };
 
